@@ -1,0 +1,2826 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MarketCat — Markets, Macro, News</title>
+  <meta name="description" content="MarketCat: clean, fast markets + macro + news dashboard. (Prototype)" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg:#0b0f17;
+      --panel:#0f1623;
+      --panel2:#0c1320;
+      --line:rgba(255,255,255,.08);
+      --soft:rgba(255,255,255,.06);
+      --text:rgba(255,255,255,.92);
+      --muted:rgba(255,255,255,.62);
+      --muted2:rgba(255,255,255,.45);
+      --accent:#b7ff4a;
+      --accent2:#77c8ff;
+      --red:#ff4a6b;
+      --green:#3dff9c;
+      --amber:#ffcc66;
+
+      --radius:18px;
+      --radius2:22px;
+      --shadow: 0 18px 60px rgba(0,0,0,.55);
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: "Syne", ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+
+      --gap:16px;
+      --pad:16px;
+      --pad2:22px;
+      --h:56px;
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      background:
+        radial-gradient(1000px 600px at 15% 0%, rgba(119,200,255,.11), transparent 55%),
+        radial-gradient(900px 500px at 85% 10%, rgba(183,255,74,.08), transparent 55%),
+        radial-gradient(800px 600px at 60% 95%, rgba(255,74,107,.07), transparent 55%),
+        var(--bg);
+      color:var(--text);
+      font-family:var(--sans);
+      letter-spacing:.2px;
+    }
+    a{ color:inherit; text-decoration:none; }
+    .wrap{ max-width:1200px; margin:0 auto; padding:22px 18px 120px; }
+
+    /* Topbar */
+    .topbar{
+      display:flex; align-items:center; gap:14px;
+      padding:14px 16px;
+      border:1px solid var(--line);
+      background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+      border-radius:var(--radius2);
+      box-shadow:var(--shadow);
+      position:sticky; top:12px; z-index:30;
+      backdrop-filter: blur(10px);
+    }
+    .brand{
+      display:flex; align-items:center; gap:12px; min-width:240px;
+    }
+    .logo{
+      width:38px; height:38px; border-radius:14px;
+      background: radial-gradient(circle at 30% 30%, rgba(183,255,74,.35), transparent 45%),
+                  radial-gradient(circle at 70% 65%, rgba(119,200,255,.28), transparent 50%),
+                  rgba(255,255,255,.06);
+      border:1px solid var(--line);
+      display:grid; place-items:center;
+      position:relative; overflow:hidden;
+    }
+    .logo:before{
+      content:"";
+      width:18px; height:18px; border-radius:8px;
+      border:2px solid rgba(255,255,255,.55);
+      transform: rotate(15deg);
+      opacity:.55;
+    }
+    .brand h1{
+      margin:0;
+      font-size:18px;
+      letter-spacing:.6px;
+      font-weight:800;
+    }
+    .brand small{
+      display:block;
+      font-size:11px;
+      color:var(--muted2);
+      font-family:var(--mono);
+      margin-top:2px;
+    }
+
+    .search{
+      flex:1;
+      display:flex;
+      gap:10px;
+      align-items:center;
+      padding:10px 12px;
+      border:1px solid var(--line);
+      border-radius:16px;
+      background:rgba(255,255,255,.03);
+      min-height:44px;
+    }
+    .search input{
+      flex:1;
+      outline:none;
+      border:none;
+      background:transparent;
+      color:var(--text);
+      font-family:var(--mono);
+      font-size:13px;
+    }
+    .pill{
+      font-family:var(--mono);
+      font-size:11px;
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid var(--line);
+      color:var(--muted);
+      background:rgba(255,255,255,.02);
+      user-select:none;
+      white-space:nowrap;
+    }
+    .pill b{ color:var(--text); font-weight:700; }
+    .btn{
+      border:1px solid var(--line);
+      background:rgba(255,255,255,.03);
+      color:var(--text);
+      padding:10px 12px;
+      border-radius:14px;
+      font-family:var(--mono);
+      font-size:12px;
+      cursor:pointer;
+      transition:.16s ease;
+    }
+    .btn:hover{ transform: translateY(-1px); border-color:rgba(255,255,255,.14); }
+    .btn:active{ transform: translateY(0px); }
+    .btn.primary{
+      background:linear-gradient(180deg, rgba(183,255,74,.18), rgba(183,255,74,.06));
+      border-color:rgba(183,255,74,.22);
+    }
+    .btn.danger{
+      background:linear-gradient(180deg, rgba(255,74,107,.16), rgba(255,74,107,.05));
+      border-color:rgba(255,74,107,.22);
+    }
+    .btn:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible{
+      outline:2px solid rgba(119,200,255,.55);
+      outline-offset:2px;
+    }
+
+    /* Nav */
+    .nav{
+      display:flex; gap:10px; flex-wrap:wrap;
+      margin:16px 0 0;
+    }
+    .nav .nb{
+      padding:10px 12px;
+      border:1px solid var(--line);
+      border-radius:14px;
+      background:rgba(255,255,255,.02);
+      color:var(--muted);
+      font-family:var(--mono);
+      font-size:12px;
+      cursor:pointer;
+      transition:.16s ease;
+      user-select:none;
+    }
+    .nav .nb:hover{ border-color:rgba(255,255,255,.14); transform: translateY(-1px); }
+    .nav .nb.active{
+      color:var(--text);
+      border-color:rgba(183,255,74,.22);
+      background:linear-gradient(180deg, rgba(183,255,74,.10), rgba(255,255,255,.02));
+    }
+    .nav .nb .dot{
+      display:inline-block; width:7px; height:7px; border-radius:10px; margin-right:8px;
+      background:rgba(255,255,255,.15);
+      transform: translateY(-1px);
+    }
+    .nav .nb.active .dot{ background: rgba(183,255,74,.85); box-shadow: 0 0 0 4px rgba(183,255,74,.10); }
+
+    /* Grid */
+    .grid{
+      display:grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap:var(--gap);
+      margin-top:16px;
+    }
+    @media (max-width: 980px){
+      .grid{ grid-template-columns:1fr; }
+      .brand{ min-width:auto; }
+    }
+
+    .card{
+      border:1px solid var(--line);
+      background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+      border-radius:var(--radius2);
+      box-shadow:var(--shadow);
+      overflow:hidden;
+    }
+    .card .hd{
+      padding:16px 18px;
+      border-bottom:1px solid var(--line);
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:12px;
+    }
+    .title{
+      margin:0;
+      font-size:14px;
+      font-weight:800;
+      letter-spacing:.6px;
+    }
+    .subtitle{
+      margin:6px 0 0;
+      font-family:var(--mono);
+      font-size:11px;
+      color:var(--muted);
+      line-height:1.4;
+      max-width: 650px;
+    }
+    .card .bd{ padding: 16px 18px 18px; }
+
+    .metrics{
+      display:grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap:12px;
+    }
+    @media (max-width: 980px){
+      .metrics{ grid-template-columns: repeat(2, 1fr); }
+    }
+    .metric{
+      border:1px solid var(--line);
+      border-radius:16px;
+      background:rgba(255,255,255,.02);
+      padding:12px 12px;
+      min-height:78px;
+    }
+    .metric .k{
+      font-family:var(--mono);
+      font-size:11px;
+      color:var(--muted);
+      display:flex; justify-content:space-between; gap:10px;
+    }
+    .metric .v{
+      margin-top:10px;
+      font-size:18px;
+      font-weight:800;
+      letter-spacing:.4px;
+    }
+    .metric .s{
+      margin-top:6px;
+      font-family:var(--mono);
+      font-size:11px;
+      color:var(--muted2);
+    }
+    .chg.pos{ color:var(--green); }
+    .chg.neg{ color:var(--red); }
+    .chg.flat{ color:var(--amber); }
+
+    /* Table */
+    table{
+      width:100%;
+      border-collapse:separate;
+      border-spacing:0;
+      overflow:hidden;
+      border:1px solid var(--line);
+      border-radius:16px;
+      background:rgba(255,255,255,.02);
+    }
+    th,td{
+      padding:10px 10px;
+      font-family:var(--mono);
+      font-size:12px;
+      border-bottom:1px solid var(--soft);
+    }
+    th{
+      text-align:left;
+      color:var(--muted);
+      font-weight:600;
+      background:rgba(255,255,255,.02);
+    }
+    tr:last-child td{ border-bottom:none; }
+    td.right{ text-align:right; }
+    td.center{ text-align:center; }
+    .tag{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid var(--line);
+      background:rgba(255,255,255,.02);
+      font-size:11px;
+      color:var(--muted);
+    }
+    .tag .b{ width:7px; height:7px; border-radius:10px; background:rgba(255,255,255,.14); }
+    .tag.live .b{ background:rgba(183,255,74,.85); box-shadow: 0 0 0 4px rgba(183,255,74,.10); }
+    .tag.web .b{ background:rgba(119,200,255,.85); box-shadow: 0 0 0 4px rgba(119,200,255,.10); }
+    .tag.warn .b{ background:rgba(255,204,102,.95); box-shadow: 0 0 0 4px rgba(255,204,102,.12); }
+
+    /* Heatmap */
+    .heatwrap{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap:12px;
+    }
+    .heat{
+      border:1px solid var(--line);
+      border-radius:16px;
+      background:rgba(255,255,255,.02);
+      padding:12px;
+      display:grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap:10px;
+    }
+    @media (max-width: 980px){
+      .heat{ grid-template-columns: repeat(4, 1fr); }
+    }
+    .tile{
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:10px 10px;
+      min-height:72px;
+      cursor:pointer;
+      position:relative;
+      overflow:hidden;
+      transition:.14s ease;
+      background: rgba(255,255,255,.02);
+    }
+    .tile:hover{ transform: translateY(-1px); border-color:rgba(255,255,255,.14); }
+    .tile .sym{
+      font-family:var(--mono);
+      font-weight:700;
+      letter-spacing:.4px;
+      font-size:12px;
+    }
+    .tile .nm{
+      margin-top:6px;
+      font-family:var(--mono);
+      font-size:10px;
+      color:var(--muted2);
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    }
+    .tile .pct{
+      position:absolute;
+      right:10px; bottom:10px;
+      font-family:var(--mono);
+      font-size:12px;
+      font-weight:700;
+    }
+    .tile.pos .pct{ color:var(--green); }
+    .tile.neg .pct{ color:var(--red); }
+    .tile.flat .pct{ color:var(--amber); }
+
+    /* Mini chart canvas */
+    .spark{
+      width:100%;
+      height:140px;
+      border:1px solid var(--line);
+      border-radius:16px;
+      background:rgba(255,255,255,.02);
+      overflow:hidden;
+    }
+    .row{
+      display:flex; gap:12px; flex-wrap:wrap;
+      align-items:center;
+    }
+    .row > *{ flex:1; min-width: 180px; }
+    .row.tight > *{ min-width: 150px; }
+
+    .field{
+      display:flex; flex-direction:column; gap:8px;
+      border:1px solid var(--line);
+      border-radius:16px;
+      background:rgba(255,255,255,.02);
+      padding:12px;
+    }
+    .field label{
+      font-family:var(--mono);
+      font-size:11px;
+      color:var(--muted);
+    }
+    .field input, .field select, .field textarea{
+      font-family:var(--mono);
+      font-size:12px;
+      background:rgba(0,0,0,.12);
+      border:1px solid rgba(255,255,255,.08);
+      color:var(--text);
+      padding:10px 10px;
+      border-radius:12px;
+      outline:none;
+    }
+    textarea{ resize:vertical; min-height: 92px; }
+    .muted{ color:var(--muted); font-family:var(--mono); font-size:11px; line-height:1.5; }
+    .small{ font-family:var(--mono); font-size:11px; color:var(--muted2); }
+
+    /* Toast */
+    .toast{
+      position:fixed; left:50%; bottom:20px; transform:translateX(-50%);
+      background:rgba(20,28,44,.92);
+      border:1px solid var(--line);
+      padding:12px 14px;
+      border-radius:16px;
+      font-family:var(--mono);
+      font-size:12px;
+      color:var(--text);
+      box-shadow:var(--shadow);
+      display:none;
+      z-index:80;
+      max-width: min(720px, calc(100vw - 24px));
+    }
+
+    /* Tooltip */
+    .tip{
+      position:fixed;
+      pointer-events:none;
+      display:none;
+      z-index:90;
+      background:rgba(20,28,44,.94);
+      border:1px solid rgba(255,255,255,.12);
+      padding:8px 10px;
+      border-radius:14px;
+      font-family:var(--mono);
+      font-size:11px;
+      color:var(--text);
+      box-shadow:var(--shadow);
+      transform: translate(14px, 14px);
+      max-width: 240px;
+    }
+
+    /* Footer */
+    .foot{
+      margin-top:18px;
+      display:flex;
+      gap:12px;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:space-between;
+      color:var(--muted2);
+      font-family:var(--mono);
+      font-size:11px;
+    }
+    .foot .links{ display:flex; gap:10px; flex-wrap:wrap; }
+    .kbd{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      padding:2px 7px;
+      border:1px solid var(--line);
+      border-radius:10px;
+      font-family:var(--mono);
+      font-size:11px;
+      color:var(--muted);
+      background:rgba(255,255,255,.02);
+    }
+
+    .hidden{ display:none !important; }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand" title="MarketCat">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1>MarketCat</h1>
+          <small>clean markets • macro • news • what-if</small>
+        </div>
+      </div>
+
+      <div class="search" role="search" aria-label="Global search">
+        <span class="pill"><b>⌘K</b> search</span>
+        <input id="globalSearch" placeholder="Search ticker, macro, news, watchlist… (ex: AAPL, DGS10, CPI, SEC)" autocomplete="off"/>
+        <span id="statusPill" class="pill">mode: <b>LIVE-ish</b></span>
+      </div>
+
+      <button class="btn" id="btnExport">Export</button>
+      <button class="btn primary" id="btnAddWatch">+ Watch</button>
+      <button class="btn" id="btnTheme">Glow</button>
+    </div>
+
+    <div class="nav" id="nav">
+      <div class="nb active" data-page="markets"><span class="dot"></span>Markets</div>
+      <div class="nb" data-page="macro"><span class="dot"></span>Macro</div>
+      <div class="nb" data-page="news"><span class="dot"></span>News</div>
+      <div class="nb" data-page="screener"><span class="dot"></span>Screener</div>
+      <div class="nb" data-page="portfolio"><span class="dot"></span>Portfolio</div>
+      <div class="nb" data-page="whatif"><span class="dot"></span>What-If Lab</div>
+      <div class="nb" data-page="learn"><span class="dot"></span>Learn</div>
+      <div class="nb" data-page="settings"><span class="dot"></span>Settings</div>
+    </div>
+
+    <!-- MARKETS -->
+    <div class="grid page" id="page-markets">
+      <div class="card">
+        <div class="hd">
+          <div>
+            <p class="title">Markets board</p>
+            <p class="subtitle">Fast snapshot of major assets + sector heatmap. Click any tile to pin and analyze. (Mix of simulated intraday + web macro links.)</p>
+          </div>
+          <div class="row tight" style="justify-content:flex-end">
+            <span class="tag live"><span class="b"></span>LIVE rail</span>
+            <span class="tag web"><span class="b"></span>WEB macro</span>
+            <span class="tag warn"><span class="b"></span>proto</span>
+          </div>
+        </div>
+
+        <div class="bd">
+          <div class="metrics" id="metricsTop"></div>
+
+          <div style="height:14px"></div>
+
+          <div class="heatwrap">
+            <div class="row">
+              <div class="field">
+                <label>Heatmap set</label>
+                <select id="heatSet">
+                  <option value="mega">Mega-cap (12)</option>
+                  <option value="sectors">Sectors (12)</option>
+                  <option value="crypto">Crypto (12)</option>
+                  <option value="rates">Rates (12)</option>
+                  <option value="fx">FX (12)</option>
+                  <option value="commod">Commodities (12)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Pin symbol</label>
+                <select id="pinSelect"></select>
+                <div class="small">Pinned symbol drives the right panel chart + notes.</div>
+              </div>
+              <div class="field">
+                <label>Quick actions</label>
+                <div class="row tight">
+                  <button class="btn" id="btnRefreshSim">Refresh</button>
+                  <button class="btn" id="btnAddAlert">+ Alert</button>
+                  <button class="btn" id="btnAddNote">+ Note</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="heat" id="heat"></div>
+          </div>
+
+          <div style="height:14px"></div>
+
+          <table>
+            <thead>
+              <tr>
+                <th>Symbol</th>
+                <th>Name</th>
+                <th class="right">Last</th>
+                <th class="right">Chg</th>
+                <th class="right">% Chg</th>
+                <th class="center">Signal</th>
+              </tr>
+            </thead>
+            <tbody id="tblTop"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Right panel -->
+      <div class="card">
+        <div class="hd">
+          <div>
+            <p class="title">Pinned analysis</p>
+            <p class="subtitle" id="pinSubtitle">Select a symbol to view sparkline, levels, and your notes/alerts.</p>
+          </div>
+          <div class="row tight" style="justify-content:flex-end">
+            <span class="tag"><span class="b"></span><span id="pinTag">PIN</span></span>
+          </div>
+        </div>
+        <div class="bd">
+          <canvas class="spark" id="spark" width="520" height="240" aria-label="Price sparkline"></canvas>
+
+          <div style="height:12px"></div>
+
+          <div class="metrics" id="metricsPin"></div>
+
+          <div style="height:12px"></div>
+
+          <div class="field">
+            <label>Your notes (local)</label>
+            <textarea id="notesBox" placeholder="Write your thesis, key levels, catalysts… (saved automatically)"></textarea>
+            <div class="small">Tip: Add levels like “support 182 / resistance 195”.</div>
+          </div>
+
+          <div style="height:12px"></div>
+
+          <div class="field">
+            <label>Alerts (local)</label>
+            <div id="alertsList" class="muted">No alerts yet. Hit “+ Alert”.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MACRO -->
+    <div class="grid page hidden" id="page-macro">
+      <div class="card">
+        <div class="hd">
+          <div>
+            <p class="title">Macro dashboard (web data)</p>
+            <p class="subtitle">Pulls latest values from public FRED CSV endpoints (no key). Build a “morning tape” you can trust.</p>
+          </div>
+          <div class="row tight" style="justify-content:flex-end">
+            <button class="btn" id="btnMacroRefresh">Refresh macro</button>
+            <span class="tag web"><span class="b"></span>FRED</span>
+          </div>
+        </div>
+        <div class="bd">
+          <div class="row">
+            <div class="field">
+              <label>Macro set</label>
+              <select id="macroSet">
+                <option value="rates">Rates & curve</option>
+                <option value="inflation">Inflation</option>
+                <option value="labor">Labor</option>
+                <option value="growth">Growth & activity</option>
+                <option value="stress">Stress & credit</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Curve monitor</label>
+              <div class="small">Automatically computes 10y–2y and 10y–3m when data is available.</div>
+              <div style="margin-top:8px" class="row tight">
+                <span class="pill">10y–2y: <b id="curve102">—</b></span>
+                <span class="pill">10y–3m: <b id="curve103m">—</b></span>
+              </div>
+            </div>
+            <div class="field">
+              <label>Rules of thumb</label>
+              <div class="muted">
+                • Watch “real yields”, curve slope, and unemployment trend.<br>
+                • Track CPI YoY vs policy rate (FEDFUNDS).<br>
+                • Use stress panel as a risk-on/risk-off gauge.
+              </div>
+            </div>
+          </div>
+
+          <div style="height:12px"></div>
+          <div class="metrics" id="macroTiles"></div>
+
+          <div style="height:12px"></div>
+
+          <table>
+            <thead>
+              <tr>
+                <th>Series</th>
+                <th>Description</th>
+                <th class="right">Latest</th>
+                <th class="right">Prev</th>
+                <th class="right">Δ</th>
+                <th class="center">Updated</th>
+              </tr>
+            </thead>
+            <tbody id="macroTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="hd">
+          <div>
+            <p class="title">Macro notebook</p>
+            <p class="subtitle">Write your daily macro view. Saved locally.</p>
+          </div>
+          <div class="row tight" style="justify-content:flex-end">
+            <button class="btn" id="btnMacroTemplate">Insert template</button>
+            <button class="btn danger" id="btnMacroClear">Clear</button>
+          </div>
+        </div>
+        <div class="bd">
+          <div class="field">
+            <label>Morning tape</label>
+            <textarea id="macroNotes" placeholder="Rates view, FX view, risk view, key events…"></textarea>
+            <div class="small">Saved to your browser. Export anytime from the top bar.</div>
+          </div>
+          <div style="height:12px"></div>
+          <div class="field">
+            <label>Signal checklist</label>
+            <div class="muted" id="macroChecklist"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- NEWS -->
+    <div class="grid page hidden" id="page-news">
+      <div class="card">
+        <div class="hd">
+          <div>
+            <p class="title">News & filings (RSS)</p>
+            <p class="subtitle">Pull headlines from official RSS feeds (Fed, BLS, SEC). Add your own sources too. Uses a CORS proxy fallback when needed.</p>
+          </div>
+          <div class="row tight" style="justify-content:flex-end">
+            <button class="btn" id="btnNewsRefresh">Refresh news</button>
+            <span class="tag web"><span class="b"></span>RSS</span>
+          </div>
+        </div>
+        <div class="bd">
+          <div class="row">
+            <div class="field">
+              <label>Feed pack</label>
+              <select id="feedPack">
+                <option value="official">Official (Fed/BLS/SEC)</option>
+                <option value="macro">Macro-heavy</option>
+                <option value="filings">Filings-heavy</option>
+              </select>
+              <div class="small">You can also add custom RSS URLs below.</div>
+            </div>
+            <div class="field">
+              <label>Add custom RSS</label>
+              <div class="row tight">
+                <input id="customFeedUrl" placeholder="Paste RSS URL…" />
+                <button class="btn" id="btnAddFeed">Add</button>
+              </div>
+              <div class="small">Tip: official sources work best (less paywalls).</div>
+            </div>
+            <div class="field">
+              <label>Filters</label>
+              <div class="row tight">
+                <input id="newsFilter" placeholder="Filter (ex: CPI, FOMC, 10-K, jobs…)" />
+                <button class="btn" id="btnClearFilter">Clear</button>
+              </div>
+            </div>
+          </div>
+
+          <div style="height:12px"></div>
+
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Source</th>
+                <th>Headline</th>
+                <th class="center">Type</th>
+              </tr>
+            </thead>
+            <tbody id="newsTable"></tbody>
+          </table>
+
+          <div style="height:10px"></div>
+          <div class="muted" id="newsStatus">Ready.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="hd">
+          <div>
+            <p class="title">Your briefing</p>
+            <p class="subtitle">Turn headlines into an actionable plan: what matters, what to watch, what to trade.</p>
+          </div>
+          <div class="row tight" style="justify-content:flex-end">
+            <button class="btn" id="btnBriefTemplate">Insert template</button>
+            <button class="btn danger" id="btnBriefClear">Clear</button>
+          </div>
+        </div>
+        <div class="bd">
+          <div class="field">
+            <label>Daily briefing</label>
+            <textarea id="briefNotes" placeholder="Top 3 themes, catalysts, risk events, levels, trade ideas…"></textarea>
+          </div>
+          <div style="height:12px"></div>
+          <div class="field">
+            <label>Saved feeds</label>
+            <div id="feedsList" class="muted"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREENER -->
+    <div class="grid page hidden" id="page-screener">
+      <div class="card">
+        <div class="hd">
+          <div>
+            <p class="title">Screener (prototype)</p>
+            <p class="subtitle">Filter a built-in market universe by sector, momentum, volatility, and “signal score”. (This is local data; wire to APIs later.)</p>
+          </div>
+          <div class="row tight" style="justify-content:flex-end">
+            <button class="btn" id="btnScreenerReset">Reset</button>
+            <button class="btn" id="btnScreenerRand">Resimulate</button>
+          </div>
+        </div>
+        <div class="bd">
+          <div class="row">
+            <div class="field">
+              <label>Sector</label>
+              <select id="scrSector"></select>
+            </div>
+            <div class="field">
+              <label>Min signal</label>
+              <input id="scrSignal" type="number" step="1" min="0" max="100" value="60">
+              <div class="small">0–100 composite (momentum + trend + risk).</div>
+            </div>
+            <div class="field">
+              <label>Max vol (30d)</label>
+              <input id="scrVol" type="number" step="1" min="5" max="150" value="55">
+              <div class="small">Lower = smoother; higher = spicy.</div>
+            </div>
+          </div>
+
+          <div style="height:12px"></div>
+
+          <table>
+            <thead>
+              <tr>
+                <th>Symbol</th>
+                <th>Sector</th>
+                <th class="right">Price</th>
+                <th class="right">% 1D</th>
+                <th class="right">% 1M</th>
+                <th class="right">Vol</th>
+                <th class="right">Signal</th>
+                <th class="center">Action</th>
+              </tr>
+            </thead>
+            <tbody id="screenerTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="hd">
+          <div>
+            <p class="title">Watchlist</p>
+            <p class="subtitle">Everything you’re tracking (saved locally). Add from anywhere.</p>
+          </div>
+          <div class="row tight" style="justify-content:flex-end">
+            <button class="btn" id="btnWatchClear">Clear list</button>
+          </div>
+        </div>
+        <div class="bd">
+          <table>
+            <thead>
+              <tr>
+                <th>Symbol</th>
+                <th>Name</th>
+                <th class="right">Last</th>
+                <th class="right">% Chg</th>
+                <th class="center">Remove</th>
+              </tr>
+            </thead>
+            <tbody id="watchTable"></tbody>
+          </table>
+          <div style="height:10px"></div>
+          <div class="muted">Tip: Use <span class="kbd">⌘K</span> to search and add quickly.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PORTFOLIO -->
+    <div class="grid page hidden" id="page-portfolio">
+      <div class="card">
+        <div class="hd">
+          <div>
+            <p class="title">Portfolio (local)</p>
+            <p class="subtitle">Track paper positions, P&L, and thesis. (No brokerage integration yet.)</p>
+          </div>
+          <div class="row tight" style="justify-content:flex-end">
+            <button class="btn" id="btnAddPos">+ Position</button>
+            <button class="btn" id="btnPosReset">Reset</button>
+          </div>
+        </div>
+        <div class="bd">
+          <table>
+            <thead>
+              <tr>
+                <th>Symbol</th>
+                <th class="right">Qty</th>
+                <th class="right">Entry</th>
+                <th class="right">Last</th>
+                <th class="right">P&L</th>
+                <th class="center">Notes</th>
+                <th class="center">Remove</th>
+              </tr>
+            </thead>
+            <tbody id="posTable"></tbody>
+          </table>
+          <div style="height:12px"></div>
+          <div class="metrics" id="posMetrics"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="hd">
+          <div>
+            <p class="title">Risk view</p>
+            <p class="subtitle">Quick portfolio stress: “-1% market / +25bp rates / +2% USD”. (Heuristic.)</p>
+          </div>
+          <div class="row tight" style="justify-content:flex-end">
+            <button class="btn" id="btnStress">Run</button>
+          </div>
+        </div>
+        <div class="bd">
+          <div class="row">
+            <div class="field">
+              <label>Equity shock</label>
+              <input id="shockEq" type="number" step="0.25" value="-1.00">
+            </div>
+            <div class="field">
+              <label>Rate shock (bp)</label>
+              <input id="shockRates" type="number" step="5" value="25">
+            </div>
+            <div class="field">
+              <label>USD shock</label>
+              <input id="shockUsd" type="number" step="0.25" value="2.00">
+            </div>
+          </div>
+          <div style="height:12px"></div>
+          <div class="field">
+            <label>Result</label>
+            <div id="stressOut" class="muted">Run stress to see estimated impact.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- WHAT-IF -->
+    <div class="grid page hidden" id="page-whatif">
+      <div class="card">
+        <div class="hd">
+          <div>
+            <p class="title">What-If Lab</p>
+            <p class="subtitle">Practice market intuition: duration, convexity, rate moves, FX translation, and scenario cards.</p>
+          </div>
+          <div class="row tight" style="justify-content:flex-end">
+            <button class="btn" id="btnNewScenario">New scenario</button>
+            <button class="btn" id="btnExplainScenario">Explain</button>
+          </div>
+        </div>
+        <div class="bd">
+          <div class="row">
+            <div class="field">
+              <label>Bond duration calculator</label>
+              <div class="row tight">
+                <input id="dur" type="number" step="0.1" value="6.5" />
+                <input id="yMove" type="number" step="1" value="25" />
+                <button class="btn" id="btnDurCalc">Calc</button>
+              </div>
+              <div class="small">Approx % price change ≈ -Duration × Δy</div>
+              <div id="durOut" class="muted" style="margin-top:8px">—</div>
+            </div>
+
+            <div class="field">
+              <label>FX translation</label>
+              <div class="row tight">
+                <input id="fxBase" placeholder="Revenue (local)" type="number" step="1000" value="1000000" />
+                <input id="fxMove" placeholder="FX move %" type="number" step="0.1" value="-2.0" />
+                <button class="btn" id="btnFxCalc">Calc</button>
+              </div>
+              <div id="fxOut" class="muted" style="margin-top:8px">—</div>
+            </div>
+
+            <div class="field">
+              <label>Scenario card</label>
+              <div id="scenarioCard" class="muted">Click “New scenario” to generate a prompt.</div>
+              <div style="height:10px"></div>
+              <button class="btn" id="btnSaveScenario">Save to briefing</button>
+            </div>
+          </div>
+
+          <div style="height:12px"></div>
+          <div class="field">
+            <label>Your answer</label>
+            <textarea id="whatifNotes" placeholder="Write your take: what moves? what’s the trade? what’s the risk?"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="hd">
+          <div>
+            <p class="title">Skill drills</p>
+            <p class="subtitle">Quick practice to get “Bloomberg fluent” faster.</p>
+          </div>
+        </div>
+        <div class="bd">
+          <div class="field">
+            <label>Daily drills</label>
+            <div class="muted" id="drills"></div>
+          </div>
+          <div style="height:12px"></div>
+          <div class="field">
+            <label>Micro glossary</label>
+            <div class="muted" id="glossary"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEARN -->
+    <div class="grid page hidden" id="page-learn">
+      <div class="card">
+        <div class="hd">
+          <div>
+            <p class="title">Learn (curated)</p>
+            <p class="subtitle">Short, practical “market modules” — the kind you’d actually pay for because they save you hours.</p>
+          </div>
+          <div class="row tight" style="justify-content:flex-end">
+            <button class="btn" id="btnLearnNext">Next lesson</button>
+          </div>
+        </div>
+        <div class="bd">
+          <div class="field">
+            <label>Lesson</label>
+            <div id="lessonBox" class="muted">Loading…</div>
+          </div>
+          <div style="height:12px"></div>
+          <div class="field">
+            <label>Notes</label>
+            <textarea id="learnNotes" placeholder="Write what you learned + 1 trade implication…"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="hd">
+          <div>
+            <p class="title">Playbook</p>
+            <p class="subtitle">Your personal “how I think about markets” in one place.</p>
+          </div>
+          <div class="row tight" style="justify-content:flex-end">
+            <button class="btn" id="btnPlaybookTemplate">Insert template</button>
+            <button class="btn danger" id="btnPlaybookClear">Clear</button>
+          </div>
+        </div>
+        <div class="bd">
+          <div class="field">
+            <label>Playbook notes</label>
+            <textarea id="playbookNotes" placeholder="Frameworks, checklists, signals, setups…"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="grid page hidden" id="page-settings">
+      <div class="card">
+        <div class="hd">
+          <div>
+            <p class="title">Settings</p>
+            <p class="subtitle">Tune MarketCat: data behavior, defaults, and quality-of-life controls.</p>
+          </div>
+          <div class="row tight" style="justify-content:flex-end">
+            <button class="btn danger" id="btnResetAll">Factory reset</button>
+          </div>
+        </div>
+        <div class="bd">
+          <div class="row">
+            <div class="field">
+              <label>Auto-refresh (sim rails)</label>
+              <select id="autoRefresh">
+                <option value="on">On (every 4s)</option>
+                <option value="off">Off</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Macro refresh (web)</label>
+              <select id="macroRefreshMode">
+                <option value="manual">Manual</option>
+                <option value="auto">Auto (every 30m)</option>
+              </select>
+              <div class="small">Auto uses your browser timers (not server).</div>
+            </div>
+            <div class="field">
+              <label>Data note</label>
+              <div class="muted">
+                • Prices in “Markets” are simulated.<br>
+                • Macro values are fetched from public sources (FRED CSV).<br>
+                • RSS headlines depend on feed availability + CORS proxy uptime.
+              </div>
+            </div>
+          </div>
+
+          <div style="height:12px"></div>
+
+          <div class="field">
+            <label>About</label>
+            <div class="muted">
+              MarketCat is designed as a clean “daily driver” — fast tape, macro, and study drills.
+              The point is not “more noise”, it’s better signal and better habits.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="hd">
+          <div>
+            <p class="title">Keyboard</p>
+            <p class="subtitle">Power-user shortcuts.</p>
+          </div>
+        </div>
+        <div class="bd">
+          <div class="muted">
+            <div><span class="kbd">⌘K</span> Focus search</div>
+            <div style="margin-top:8px"><span class="kbd">Esc</span> Clear search / close modals</div>
+            <div style="margin-top:8px"><span class="kbd">1</span> Markets • <span class="kbd">2</span> Macro • <span class="kbd">3</span> News • <span class="kbd">4</span> Screener</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="foot">
+      <div>MarketCat • prototype • data: simulated + public macro/RSS</div>
+      <div class="links">
+        <span class="pill">Tip: click tiles → pin</span>
+        <span class="pill">Save: localStorage</span>
+        <span class="pill">Export: JSON</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Saved.</div>
+  <div class="tip" id="tip"></div>
+
+  <script>
+    /******************************************************************
+     * MARKETCAT v4 — single-file prototype
+     * - Keeps your styling, upgrades structure & adds features.
+     * - Fixes tooltip HTML bug.
+     * - Replaces brittle nav parsing with data-page toggling.
+     * - Adds real macro pulls from FRED CSV endpoints (no key).
+     * - Adds RSS news from official sources (Fed/BLS/SEC) with proxy fallback.
+     ******************************************************************/
+
+    // ---------- Utilities ----------
+    const $ = (sel, root=document)=> root.querySelector(sel);
+    const $$ = (sel, root=document)=> Array.from(root.querySelectorAll(sel));
+    const clamp = (x, a, b)=> Math.max(a, Math.min(b, x));
+    const fmt = (n, d=2)=> (Number.isFinite(n) ? n.toFixed(d) : "—");
+    const pct = (n, d=2)=> (Number.isFinite(n) ? (n>=0?"+":"") + n.toFixed(d) + "%" : "—");
+    const nowISO = ()=> new Date().toISOString();
+    const tsShort = (d)=> {
+      try{
+        const dt = new Date(d);
+        return dt.toLocaleString([], {month:"short", day:"2-digit", hour:"2-digit", minute:"2-digit"});
+      }catch{ return "—"; }
+    };
+
+    const toast = $("#toast");
+    let toastT = null;
+    function pop(msg){
+      toast.textContent = msg;
+      toast.style.display = "block";
+      clearTimeout(toastT);
+      toastT = setTimeout(()=> toast.style.display="none", 1800);
+    }
+
+    // ---------- Local storage ----------
+    const LS = {
+      get(k, def=null){
+        try{
+          const v = localStorage.getItem(k);
+          return v==null ? def : JSON.parse(v);
+        }catch{ return def; }
+      },
+      set(k, v){
+        localStorage.setItem(k, JSON.stringify(v));
+      },
+      del(k){ localStorage.removeItem(k); }
+    };
+
+    // ---------- Data sources (web) ----------
+    // Public FRED CSV graph endpoint (no key):
+    // https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS10
+    function fredCSV(seriesId){
+      return `https://fred.stlouisfed.org/graph/fredgraph.csv?id=${encodeURIComponent(seriesId)}`;
+    }
+
+    // CORS proxy (best-effort). AllOrigins supports raw and JSON.
+    const PROXIES = [
+      (url)=> `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+      (url)=> `https://api.allorigins.win/get?url=${encodeURIComponent(url)}` // JSON wrapper
+    ];
+
+    async function fetchTextWithFallback(url){
+      // Try direct first
+      try{
+        const r = await fetch(url, {cache:"no-store"});
+        if(r.ok) return await r.text();
+      }catch{}
+
+      // Try proxies
+      for(const p of PROXIES){
+        try{
+          const u = p(url);
+          const r = await fetch(u, {cache:"no-store"});
+          if(!r.ok) continue;
+          const txt = await r.text();
+          // If JSON wrapper, parse and return contents
+          if(u.includes("/get?")){
+            try{
+              const j = JSON.parse(txt);
+              if(j && j.contents) return j.contents;
+            }catch{}
+          }
+          return txt;
+        }catch{}
+      }
+      throw new Error("Fetch failed (direct + proxies).");
+    }
+
+    function parseCSV(text){
+      // Minimal CSV parser for 2-column FRED-like CSV: DATE,VALUE
+      const lines = text.trim().split(/\r?\n/);
+      if(lines.length < 2) return [];
+      // header can be DATE,<SERIES>
+      const out = [];
+      for(let i=1;i<lines.length;i++){
+        const line = lines[i];
+        const parts = line.split(",");
+        if(parts.length < 2) continue;
+        const date = parts[0];
+        const val = parts[1];
+        const num = (val==="." || val==="" ? NaN : Number(val));
+        out.push({date, value:num});
+      }
+      return out;
+    }
+
+    async function fetchFredLatest(seriesId){
+      const url = fredCSV(seriesId);
+      const txt = await fetchTextWithFallback(url);
+      const rows = parseCSV(txt);
+      // Find last numeric value
+      for(let i=rows.length-1;i>=0;i--){
+        if(Number.isFinite(rows[i].value)){
+          const latest = rows[i];
+          // prev
+          let prev = null;
+          for(let j=i-1;j>=0;j--){
+            if(Number.isFinite(rows[j].value)){ prev = rows[j]; break; }
+          }
+          return {seriesId, latest, prev};
+        }
+      }
+      return {seriesId, latest:null, prev:null};
+    }
+
+    // ---------- Market universe (simulated but richer) ----------
+    // 5x+ more symbols/labels than the earlier tiny set, plus categories.
+    const UNIVERSE = [
+      // Mega-cap / growth
+      {sym:"AAPL", name:"Apple", sector:"Tech"},
+      {sym:"MSFT", name:"Microsoft", sector:"Tech"},
+      {sym:"NVDA", name:"NVIDIA", sector:"Tech"},
+      {sym:"GOOGL", name:"Alphabet", sector:"Tech"},
+      {sym:"AMZN", name:"Amazon", sector:"Cons Discr"},
+      {sym:"META", name:"Meta", sector:"Tech"},
+      {sym:"TSLA", name:"Tesla", sector:"Cons Discr"},
+      {sym:"BRK.B", name:"Berkshire Hathaway", sector:"Financials"},
+      {sym:"LLY", name:"Eli Lilly", sector:"Health"},
+      {sym:"JPM", name:"JPMorgan", sector:"Financials"},
+      {sym:"XOM", name:"ExxonMobil", sector:"Energy"},
+      {sym:"AVGO", name:"Broadcom", sector:"Tech"},
+      {sym:"V", name:"Visa", sector:"Financials"},
+      {sym:"MA", name:"Mastercard", sector:"Financials"},
+      {sym:"UNH", name:"UnitedHealth", sector:"Health"},
+      {sym:"COST", name:"Costco", sector:"Staples"},
+      {sym:"HD", name:"Home Depot", sector:"Cons Discr"},
+      {sym:"PFE", name:"Pfizer", sector:"Health"},
+      {sym:"MRK", name:"Merck", sector:"Health"},
+      {sym:"PEP", name:"PepsiCo", sector:"Staples"},
+
+      // “Index / macro proxies”
+      {sym:"SPX", name:"S&P 500 (proxy)", sector:"Index"},
+      {sym:"NDX", name:"Nasdaq 100 (proxy)", sector:"Index"},
+      {sym:"VIX", name:"Volatility (proxy)", sector:"Index"},
+      {sym:"UST10Y", name:"US 10Y Yield (proxy)", sector:"Rates"},
+      {sym:"UST2Y", name:"US 2Y Yield (proxy)", sector:"Rates"},
+      {sym:"DXY", name:"US Dollar Index (proxy)", sector:"FX"},
+      {sym:"WTI", name:"Crude Oil WTI (proxy)", sector:"Commod"},
+      {sym:"XAU", name:"Gold (proxy)", sector:"Commod"},
+      {sym:"BTC", name:"Bitcoin (proxy)", sector:"Crypto"},
+      {sym:"ETH", name:"Ethereum (proxy)", sector:"Crypto"},
+
+      // Additional “screener” breadth
+      {sym:"KO", name:"Coca-Cola", sector:"Staples"},
+      {sym:"MCD", name:"McDonald's", sector:"Cons Discr"},
+      {sym:"NKE", name:"Nike", sector:"Cons Discr"},
+      {sym:"CRM", name:"Salesforce", sector:"Tech"},
+      {sym:"ADBE", name:"Adobe", sector:"Tech"},
+      {sym:"ORCL", name:"Oracle", sector:"Tech"},
+      {sym:"INTC", name:"Intel", sector:"Tech"},
+      {sym:"AMD", name:"AMD", sector:"Tech"},
+      {sym:"TXN", name:"Texas Instruments", sector:"Tech"},
+      {sym:"WMT", name:"Walmart", sector:"Staples"},
+      {sym:"TGT", name:"Target", sector:"Staples"},
+      {sym:"DIS", name:"Disney", sector:"Comm"},
+      {sym:"NFLX", name:"Netflix", sector:"Comm"},
+      {sym:"CMCSA", name:"Comcast", sector:"Comm"},
+      {sym:"VZ", name:"Verizon", sector:"Comm"},
+      {sym:"T", name:"AT&T", sector:"Comm"},
+      {sym:"BA", name:"Boeing", sector:"Industrials"},
+      {sym:"CAT", name:"Caterpillar", sector:"Industrials"},
+      {sym:"DE", name:"Deere", sector:"Industrials"},
+      {sym:"GE", name:"GE Aerospace (proxy)", sector:"Industrials"},
+      {sym:"LMT", name:"Lockheed Martin", sector:"Industrials"},
+      {sym:"GS", name:"Goldman Sachs", sector:"Financials"},
+      {sym:"MS", name:"Morgan Stanley", sector:"Financials"},
+      {sym:"BAC", name:"Bank of America", sector:"Financials"},
+      {sym:"C", name:"Citigroup", sector:"Financials"},
+      {sym:"WFC", name:"Wells Fargo", sector:"Financials"},
+      {sym:"AXP", name:"American Express", sector:"Financials"},
+      {sym:"JNJ", name:"Johnson & Johnson", sector:"Health"},
+      {sym:"ABBV", name:"AbbVie", sector:"Health"},
+      {sym:"TMO", name:"Thermo Fisher", sector:"Health"},
+      {sym:"CVS", name:"CVS Health", sector:"Health"},
+      {sym:"PG", name:"Procter & Gamble", sector:"Staples"},
+      {sym:"PM", name:"Philip Morris", sector:"Staples"},
+      {sym:"NEE", name:"NextEra Energy", sector:"Utilities"},
+      {sym:"DUK", name:"Duke Energy", sector:"Utilities"},
+      {sym:"SO", name:"Southern Company", sector:"Utilities"},
+      {sym:"LIN", name:"Linde", sector:"Materials"},
+      {sym:"FCX", name:"Freeport-McMoRan", sector:"Materials"},
+      {sym:"NEM", name:"Newmont", sector:"Materials"},
+      {sym:"SLB", name:"SLB", sector:"Energy"},
+      {sym:"CVX", name:"Chevron", sector:"Energy"},
+      {sym:"COP", name:"ConocoPhillips", sector:"Energy"}
+    ];
+
+    const SECTORS = ["All","Tech","Financials","Health","Staples","Cons Discr","Industrials","Energy","Utilities","Materials","Comm","Index","Rates","FX","Commod","Crypto"];
+
+    // ---------- Sim pricing engine ----------
+    const state = {
+      modeGlow: LS.get("mc_glow","on"),
+      autoRefresh: LS.get("mc_autoRefresh","on"),
+      macroRefreshMode: LS.get("mc_macroRefreshMode","manual"),
+      pinned: LS.get("mc_pinned","AAPL"),
+      notes: LS.get("mc_notes",{}),
+      macroNotes: LS.get("mc_macroNotes",""),
+      briefNotes: LS.get("mc_briefNotes",""),
+      whatifNotes: LS.get("mc_whatifNotes",""),
+      learnNotes: LS.get("mc_learnNotes",""),
+      playbookNotes: LS.get("mc_playbookNotes",""),
+      alerts: LS.get("mc_alerts",{}),
+      watch: LS.get("mc_watch",["AAPL","NVDA","SPX","UST10Y","BTC"]),
+      positions: LS.get("mc_positions",[
+        {sym:"AAPL", qty:10, entry:170.00, notes:"quality compounder"},
+        {sym:"FCX", qty:25, entry:52.00, notes:"copper AI buildout"}
+      ]),
+      feeds: LS.get("mc_feeds",[]),
+      newsFilter: ""
+    };
+
+    // Seed prices per symbol (for sim rails)
+    const prices = {};
+    const series = {}; // spark series per symbol
+
+    function randn(){
+      // Box-Muller
+      let u=0,v=0;
+      while(u===0) u=Math.random();
+      while(v===0) v=Math.random();
+      return Math.sqrt(-2.0*Math.log(u))*Math.cos(2.0*Math.PI*v);
+    }
+
+    function initSim(){
+      for(const a of UNIVERSE){
+        const base = (()=>{
+          if(a.sector==="Rates") return 4.2 + (Math.random()-.5)*0.8;
+          if(a.sector==="FX") return 103 + (Math.random()-.5)*6;
+          if(a.sector==="Commod") return 85 + (Math.random()-.5)*35;
+          if(a.sector==="Crypto") return 42000 + (Math.random()-.5)*15000;
+          if(a.sector==="Index") return 4900 + (Math.random()-.5)*900;
+          // stocks
+          return 50 + Math.random()*260;
+        })();
+        prices[a.sym] = { last: base, chg: 0, pct: 0, vol: 20 + Math.random()*50, mom: -8+Math.random()*16, m1:-12+Math.random()*24, signal: 40+Math.random()*55 };
+        series[a.sym] = genSeries(base, 90);
+      }
+      // Make some “known” proxies more sane
+      prices["VIX"].last = 16 + (Math.random()-.5)*6;
+      prices["UST10Y"].last = 4.1 + (Math.random()-.5)*0.6;
+      prices["UST2Y"].last = 4.4 + (Math.random()-.5)*0.6;
+      prices["DXY"].last = 103 + (Math.random()-.5)*5;
+      prices["WTI"].last = 78 + (Math.random()-.5)*18;
+      prices["XAU"].last = 2050 + (Math.random()-.5)*220;
+      prices["BTC"].last = 52000 + (Math.random()-.5)*18000;
+      prices["ETH"].last = 2800 + (Math.random()-.5)*900;
+    }
+
+    function genSeries(start, n){
+      const out=[];
+      let p=start;
+      for(let i=0;i<n;i++){
+        p = Math.max(0.01, p*(1 + randn()*0.003));
+        out.push(p);
+      }
+      return out;
+    }
+
+    function stepSim(){
+      for(const a of UNIVERSE){
+        const p = prices[a.sym];
+        const last = p.last;
+
+        // sector vol (simple)
+        let sigma = 0.006;
+        if(a.sector==="Crypto") sigma = 0.018;
+        if(a.sector==="Commod") sigma = 0.010;
+        if(a.sector==="Rates") sigma = 0.003;
+        if(a.sector==="Index") sigma = 0.005;
+        if(a.sector==="FX") sigma = 0.0025;
+
+        const drift = (Math.random()-.5)*0.0006;
+        const move = drift + randn()*sigma;
+
+        const next = Math.max(0.01, last*(1+move));
+        p.chg = next - last;
+        p.pct = (p.chg/last)*100;
+
+        // update 1M momentum etc (fake but stable)
+        p.mom = clamp(p.mom + (Math.random()-.5)*0.35, -25, 25);
+        p.m1 = clamp(p.m1 + (Math.random()-.5)*0.55, -40, 40);
+        p.vol = clamp(p.vol + (Math.random()-.5)*1.2, 6, 140);
+        p.signal = clamp(50 + 0.7*p.mom + 0.3*(100 - p.vol) + (Math.random()-.5)*6, 0, 100);
+
+        p.last = next;
+
+        const s = series[a.sym];
+        s.push(next);
+        if(s.length>110) s.shift();
+      }
+    }
+
+    // ---------- UI: Nav ----------
+    const pages = ["markets","macro","news","screener","portfolio","whatif","learn","settings"];
+    function showPage(name){
+      for(const p of pages){
+        $("#page-"+p).classList.toggle("hidden", p!==name);
+      }
+      $$("#nav .nb").forEach(b=> b.classList.toggle("active", b.dataset.page===name));
+      LS.set("mc_lastPage", name);
+    }
+    $$("#nav .nb").forEach(b=>{
+      b.addEventListener("click", ()=> showPage(b.dataset.page));
+    });
+
+    // Keyboard shortcuts
+    document.addEventListener("keydown",(e)=>{
+      const isMac = navigator.platform.toUpperCase().includes("MAC");
+      const mod = isMac ? e.metaKey : e.ctrlKey;
+      if(mod && e.key.toLowerCase()==="k"){
+        e.preventDefault();
+        $("#globalSearch").focus();
+        $("#globalSearch").select();
+      }
+      if(e.key==="Escape"){
+        $("#globalSearch").value="";
+        $("#globalSearch").blur();
+      }
+      if(!mod){
+        if(e.key==="1") showPage("markets");
+        if(e.key==="2") showPage("macro");
+        if(e.key==="3") showPage("news");
+        if(e.key==="4") showPage("screener");
+      }
+    });
+
+    // ---------- Tooltip (fixed) ----------
+    const tip = $("#tip");
+    function showTip(e, sym, chg){
+      tip.style.display="block";
+      tip.innerHTML =
+        '<span style="color:var(--accent2);font-weight:600">'+sym+'</span><br/>'+
+        '<span style="color:'+(chg>=0?'var(--green)':'var(--red)')+'">'+
+          (chg>=0?'+':'')+chg.toFixed(2)+'% today</span>';
+      tip.style.left = (e.clientX) + "px";
+      tip.style.top = (e.clientY) + "px";
+    }
+    function hideTip(){ tip.style.display="none"; }
+
+    // ---------- Markets: render ----------
+    const MET_TOP = ["SPX","NDX","VIX","UST10Y","DXY","WTI","XAU","BTC"];
+    function renderTopMetrics(){
+      const el = $("#metricsTop");
+      el.innerHTML = "";
+      const items = MET_TOP.slice(0,8).map(sym=> {
+        const meta = UNIVERSE.find(x=>x.sym===sym) || {name:sym};
+        const p = prices[sym];
+        const cls = p.pct>0 ? "pos" : (p.pct<0 ? "neg" : "flat");
+        return `
+          <div class="metric">
+            <div class="k"><span>${meta.name}</span><span class="chg ${cls}">${pct(p.pct,2)}</span></div>
+            <div class="v">${fmt(p.last, meta.sector==="Rates"?3: (meta.sector==="Crypto"?0:2))}</div>
+            <div class="s">${sym} • vol ${fmt(p.vol,0)} • sig ${fmt(p.signal,0)}</div>
+          </div>
+        `;
+      }).join("");
+      el.innerHTML = items;
+    }
+
+    function heatSets(){
+      const mega = ["AAPL","MSFT","NVDA","GOOGL","AMZN","META","TSLA","BRK.B","LLY","JPM","XOM","AVGO"];
+      const sectors = [
+        {sym:"XLK", name:"Tech (proxy)", sector:"Tech"},
+        {sym:"XLF", name:"Financials (proxy)", sector:"Financials"},
+        {sym:"XLV", name:"Health (proxy)", sector:"Health"},
+        {sym:"XLP", name:"Staples (proxy)", sector:"Staples"},
+        {sym:"XLY", name:"Cons Discr (proxy)", sector:"Cons Discr"},
+        {sym:"XLI", name:"Industrials (proxy)", sector:"Industrials"},
+        {sym:"XLE", name:"Energy (proxy)", sector:"Energy"},
+        {sym:"XLU", name:"Utilities (proxy)", sector:"Utilities"},
+        {sym:"XLB", name:"Materials (proxy)", sector:"Materials"},
+        {sym:"XLC", name:"Comm (proxy)", sector:"Comm"},
+        {sym:"IWM", name:"Russell 2k (proxy)", sector:"Index"},
+        {sym:"QQQ", name:"Nasdaq ETF (proxy)", sector:"Index"}
+      ].map(x=>{
+        if(!prices[x.sym]){
+          prices[x.sym]={...prices["SPX"]};
+          series[x.sym]=genSeries(prices[x.sym].last, 90);
+        }
+        return x.sym;
+      });
+
+      const crypto = ["BTC","ETH","SOL","BNB","XRP","ADA","DOGE","AVAX","DOT","LINK","MATIC","LTC"].map(sym=>{
+        if(!prices[sym]){
+          prices[sym]= { last: 100 + Math.random()*3000, chg:0, pct:0, vol: 40+Math.random()*80, mom:-12+Math.random()*24, m1:-20+Math.random()*40, signal: 40+Math.random()*55 };
+          series[sym]=genSeries(prices[sym].last, 90);
+          UNIVERSE.push({sym, name:sym+" (proxy)", sector:"Crypto"});
+        }
+        return sym;
+      });
+
+      const rates = ["UST2Y","UST5Y","UST10Y","UST30Y","FEDFUNDS","SOFR","BIL","TLT","HYG","LQD","TIP","MOVE"].map(sym=>{
+        if(!prices[sym]){
+          prices[sym]= { last: 4.0 + (Math.random()-.5)*1.2, chg:0, pct:0, vol: 10+Math.random()*40, mom:-8+Math.random()*16, m1:-12+Math.random()*24, signal: 40+Math.random()*55 };
+          series[sym]=genSeries(prices[sym].last, 90);
+          UNIVERSE.push({sym, name:sym+" (proxy)", sector:"Rates"});
+        }
+        return sym;
+      });
+
+      const fx = ["DXY","EURUSD","USDJPY","GBPUSD","USDCAD","AUDUSD","USDCNH","USDCHF","NZDUSD","EURGBP","EURJPY","MXNUSD"].map(sym=>{
+        if(!prices[sym]){
+          prices[sym]= { last: (sym==="USDJPY"?148:1.10) + (Math.random()-.5)*(sym==="USDJPY"?12:0.18), chg:0, pct:0, vol: 6+Math.random()*25, mom:-6+Math.random()*12, m1:-10+Math.random()*20, signal: 40+Math.random()*55 };
+          series[sym]=genSeries(prices[sym].last, 90);
+          UNIVERSE.push({sym, name:sym+" (proxy)", sector:"FX"});
+        }
+        return sym;
+      });
+
+      const commod = ["WTI","BRENT","XAU","XAG","HG","NG","CORN","WHEAT","SOYB","COFFEE","SUGAR","COTTON"].map(sym=>{
+        if(!prices[sym]){
+          prices[sym]= { last: 80 + (Math.random()-.5)*40, chg:0, pct:0, vol: 12+Math.random()*55, mom:-8+Math.random()*16, m1:-12+Math.random()*24, signal: 40+Math.random()*55 };
+          series[sym]=genSeries(prices[sym].last, 90);
+          UNIVERSE.push({sym, name:sym+" (proxy)", sector:"Commod"});
+        }
+        return sym;
+      });
+
+      return {mega, sectors, crypto, rates, fx, commod};
+    }
+    const HEATSETS = heatSets();
+
+    function renderHeat(){
+      const set = $("#heatSet").value;
+      const syms = HEATSETS[set] || HEATSETS.mega;
+      const el = $("#heat");
+      el.innerHTML = "";
+      el.style.gridTemplateColumns = `repeat(${Math.min(6, syms.length)}, 1fr)`;
+
+      for(const sym of syms){
+        const meta = UNIVERSE.find(x=>x.sym===sym) || {name:sym};
+        const p = prices[sym];
+        const cls = p.pct>0 ? "pos" : (p.pct<0 ? "neg" : "flat");
+        const tile = document.createElement("div");
+        tile.className = `tile ${cls}`;
+        tile.innerHTML = `
+          <div class="sym">${sym}</div>
+          <div class="nm">${meta.name}</div>
+          <div class="pct">${pct(p.pct,2)}</div>
+        `;
+        tile.addEventListener("mousemove", (e)=> showTip(e, sym, p.pct));
+        tile.addEventListener("mouseleave", hideTip);
+        tile.addEventListener("click", ()=> pin(sym));
+        el.appendChild(tile);
+      }
+    }
+
+    function renderTopTable(){
+      const rows = [];
+      // Choose “top movers” among a subset
+      const pool = ["SPX","NDX","VIX","UST10Y","DXY","WTI","XAU","BTC","AAPL","MSFT","NVDA","GOOGL","AMZN","META","TSLA","JPM","XOM","FCX"];
+      const list = pool.map(sym=>{
+        const meta = UNIVERSE.find(x=>x.sym===sym) || {name:sym};
+        const p = prices[sym];
+        return {sym, name:meta.name, last:p.last, chg:p.chg, pct:p.pct, sig:p.signal};
+      }).sort((a,b)=> Math.abs(b.pct)-Math.abs(a.pct));
+
+      for(const r of list.slice(0,12)){
+        const cls = r.pct>0 ? "pos" : (r.pct<0 ? "neg" : "flat");
+        const signal = r.sig>75 ? "🔥" : (r.sig>60 ? "▲" : (r.sig<35 ? "▼" : "•"));
+        rows.push(`
+          <tr>
+            <td><a href="#" data-pin="${r.sym}">${r.sym}</a></td>
+            <td>${r.name}</td>
+            <td class="right">${fmt(r.last, r.sym.includes("UST")?3: (r.sym==="BTC"?0:2))}</td>
+            <td class="right ${cls}">${(r.chg>=0?"+":"")+fmt(r.chg, r.sym.includes("UST")?3:2)}</td>
+            <td class="right ${cls}">${pct(r.pct,2)}</td>
+            <td class="center">${signal}</td>
+          </tr>
+        `);
+      }
+      $("#tblTop").innerHTML = rows.join("");
+      $$("a[data-pin]").forEach(a=>{
+        a.addEventListener("click",(e)=>{
+          e.preventDefault();
+          pin(a.dataset.pin);
+        });
+      });
+    }
+
+    // ---------- Pin / spark ----------
+    function pin(sym){
+      state.pinned = sym;
+      LS.set("mc_pinned", sym);
+      $("#pinTag").textContent = sym;
+      const meta = UNIVERSE.find(x=>x.sym===sym) || {name:sym};
+      $("#pinSubtitle").textContent = meta.name + " • " + (meta.sector||"") + " • pinned";
+      $("#notesBox").value = state.notes[sym] || "";
+      renderAlerts();
+      renderPinMetrics();
+      drawSpark(sym);
+      pop("Pinned " + sym);
+      // sync dropdown
+      $("#pinSelect").value = sym;
+    }
+
+    function renderPinSelect(){
+      const sel = $("#pinSelect");
+      const syms = [...new Set(UNIVERSE.map(x=>x.sym))].sort();
+      sel.innerHTML = syms.map(s=> `<option value="${s}">${s}</option>`).join("");
+      sel.value = state.pinned;
+      sel.addEventListener("change", ()=> pin(sel.value));
+    }
+
+    function drawSpark(sym){
+      const cv = $("#spark");
+      const ctx = cv.getContext("2d");
+      const w = cv.width, h = cv.height;
+      ctx.clearRect(0,0,w,h);
+
+      // background grid
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = "rgba(255,255,255,.06)";
+      for(let i=1;i<6;i++){
+        const y = i*h/6;
+        ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke();
+      }
+
+      const s = series[sym] || [];
+      if(s.length<2) return;
+
+      const min = Math.min(...s);
+      const max = Math.max(...s);
+      const pad = (max-min)*0.06 || 1;
+      const lo = min-pad, hi = max+pad;
+
+      const p = prices[sym];
+      const cls = p.pct>0 ? "pos" : (p.pct<0 ? "neg" : "flat");
+      ctx.lineWidth = 2.2;
+
+      // line color (approx, not named)
+      ctx.strokeStyle = (cls==="pos") ? "rgba(61,255,156,.92)" : (cls==="neg" ? "rgba(255,74,107,.92)" : "rgba(255,204,102,.92)");
+
+      ctx.beginPath();
+      for(let i=0;i<s.length;i++){
+        const x = (i/(s.length-1))*w;
+        const y = h - ((s[i]-lo)/(hi-lo))*h;
+        if(i===0) ctx.moveTo(x,y);
+        else ctx.lineTo(x,y);
+      }
+      ctx.stroke();
+
+      // last dot
+      const x = w;
+      const y = h - ((s[s.length-1]-lo)/(hi-lo))*h;
+      ctx.fillStyle = "rgba(255,255,255,.9)";
+      ctx.beginPath(); ctx.arc(x-6,y,3.6,0,Math.PI*2); ctx.fill();
+
+      // labels
+      ctx.fillStyle = "rgba(255,255,255,.70)";
+      ctx.font = "12px " + getComputedStyle(document.documentElement).getPropertyValue("--mono");
+      const label = `${sym}  ${fmt(p.last, sym.includes("UST")?3:(sym==="BTC"?0:2))}  (${pct(p.pct,2)})`;
+      ctx.fillText(label, 12, 18);
+    }
+
+    function renderPinMetrics(){
+      const sym = state.pinned;
+      const p = prices[sym];
+      const meta = UNIVERSE.find(x=>x.sym===sym) || {name:sym};
+      const cls = p.pct>0 ? "pos" : (p.pct<0 ? "neg" : "flat");
+
+      const levels = guessLevels(sym);
+      const el = $("#metricsPin");
+      el.innerHTML = `
+        <div class="metric">
+          <div class="k"><span>Last</span><span class="chg ${cls}">${pct(p.pct,2)}</span></div>
+          <div class="v">${fmt(p.last, meta.sector==="Rates"?3:(meta.sector==="Crypto"?0:2))}</div>
+          <div class="s">${meta.name}</div>
+        </div>
+        <div class="metric">
+          <div class="k"><span>Vol (30d)</span><span class="chg flat">≈</span></div>
+          <div class="v">${fmt(p.vol,0)}</div>
+          <div class="s">higher = riskier</div>
+        </div>
+        <div class="metric">
+          <div class="k"><span>Momentum</span><span class="chg ${p.mom>=0?"pos":"neg"}">${pct(p.mom,1)}</span></div>
+          <div class="v">${fmt(p.signal,0)}</div>
+          <div class="s">signal score</div>
+        </div>
+        <div class="metric">
+          <div class="k"><span>Levels</span><span class="chg flat">guide</span></div>
+          <div class="v">${levels}</div>
+          <div class="s">auto-estimate</div>
+        </div>
+      `;
+    }
+
+    function guessLevels(sym){
+      const s = series[sym] || [];
+      if(s.length<12) return "—";
+      const tail = s.slice(-30);
+      const hi = Math.max(...tail);
+      const lo = Math.min(...tail);
+      const mid = (hi+lo)/2;
+      return `${fmt(lo,2)} / ${fmt(mid,2)} / ${fmt(hi,2)}`;
+    }
+
+    // ---------- Notes / alerts ----------
+    $("#notesBox").addEventListener("input", ()=>{
+      state.notes[state.pinned] = $("#notesBox").value;
+      LS.set("mc_notes", state.notes);
+    });
+
+    function renderAlerts(){
+      const sym = state.pinned;
+      const list = state.alerts[sym] || [];
+      if(list.length===0){
+        $("#alertsList").innerHTML = "No alerts yet. Hit “+ Alert”.";
+        return;
+      }
+      $("#alertsList").innerHTML = list.map((a,i)=>{
+        const dir = a.dir==="above" ? "↑" : "↓";
+        return `<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;margin:6px 0;">
+          <span>${dir} ${a.dir} ${fmt(a.level,2)} <span class="small">(${a.note||"no note"})</span></span>
+          <button class="btn danger" data-del-alert="${i}" style="padding:6px 10px;">del</button>
+        </div>`;
+      }).join("");
+      $$("button[data-del-alert]").forEach(b=>{
+        b.addEventListener("click", ()=>{
+          const idx = Number(b.dataset.delAlert);
+          state.alerts[sym].splice(idx,1);
+          LS.set("mc_alerts", state.alerts);
+          renderAlerts();
+          pop("Alert removed");
+        });
+      });
+    }
+
+    function addAlert(){
+      const sym = state.pinned;
+      const p = prices[sym];
+      const dir = prompt("Alert direction: type 'above' or 'below'","above");
+      if(!dir) return;
+      const levelStr = prompt("Alert level (number)", String(p.last.toFixed(2)));
+      if(!levelStr) return;
+      const level = Number(levelStr);
+      if(!Number.isFinite(level)) return pop("Invalid level");
+      const note = prompt("Optional note (catalyst/level)","") || "";
+      state.alerts[sym] = state.alerts[sym] || [];
+      state.alerts[sym].push({dir: dir==="below"?"below":"above", level, note, created: nowISO()});
+      LS.set("mc_alerts", state.alerts);
+      renderAlerts();
+      pop("Alert added");
+    }
+
+    $("#btnAddAlert").addEventListener("click", addAlert);
+    $("#btnAddNote").addEventListener("click", ()=>{
+      $("#notesBox").focus();
+      pop("Write your note");
+    });
+
+    function checkAlerts(){
+      // local “alert trigger” check (not push notifications)
+      for(const [sym, list] of Object.entries(state.alerts)){
+        const p = prices[sym];
+        if(!p) continue;
+        for(const a of list){
+          if(a.fired) continue;
+          if(a.dir==="above" && p.last >= a.level) a.fired = true;
+          if(a.dir==="below" && p.last <= a.level) a.fired = true;
+          if(a.fired){
+            pop(`ALERT ${sym}: ${a.dir} ${fmt(a.level,2)} hit`);
+          }
+        }
+      }
+      LS.set("mc_alerts", state.alerts);
+    }
+
+    // ---------- Watchlist ----------
+    function renderWatch(){
+      const tb = $("#watchTable");
+      const rows = [];
+      for(const sym of state.watch){
+        const meta = UNIVERSE.find(x=>x.sym===sym) || {name:sym};
+        const p = prices[sym] || {last:NaN,pct:NaN};
+        const cls = p.pct>0 ? "pos" : (p.pct<0 ? "neg" : "flat");
+        rows.push(`
+          <tr>
+            <td><a href="#" data-pin="${sym}">${sym}</a></td>
+            <td>${meta.name}</td>
+            <td class="right">${fmt(p.last, sym.includes("UST")?3:(sym==="BTC"?0:2))}</td>
+            <td class="right ${cls}">${pct(p.pct,2)}</td>
+            <td class="center"><button class="btn danger" data-unwatch="${sym}" style="padding:6px 10px;">x</button></td>
+          </tr>
+        `);
+      }
+      tb.innerHTML = rows.join("") || `<tr><td colspan="5" class="muted">No watchlist items.</td></tr>`;
+      $$("a[data-pin]").forEach(a=>{
+        a.addEventListener("click",(e)=>{ e.preventDefault(); pin(a.dataset.pin); showPage("markets"); });
+      });
+      $$("button[data-unwatch]").forEach(b=>{
+        b.addEventListener("click", ()=>{
+          const sym = b.dataset.unwatch;
+          state.watch = state.watch.filter(x=>x!==sym);
+          LS.set("mc_watch", state.watch);
+          renderWatch();
+          pop("Removed "+sym);
+        });
+      });
+    }
+
+    function addWatch(sym){
+      sym = (sym||"").trim().toUpperCase();
+      if(!sym) return;
+      if(!prices[sym]){
+        pop("Unknown symbol (in this prototype): "+sym);
+        return;
+      }
+      if(!state.watch.includes(sym)){
+        state.watch.unshift(sym);
+        state.watch = state.watch.slice(0,40);
+        LS.set("mc_watch", state.watch);
+        renderWatch();
+        pop("Added to watch: "+sym);
+      }else{
+        pop(sym+" already watched");
+      }
+    }
+    $("#btnAddWatch").addEventListener("click", ()=>{
+      const sym = prompt("Add symbol to watchlist (e.g., AAPL, SPX, DGS10)", state.pinned);
+      if(sym) addWatch(sym);
+    });
+    $("#btnWatchClear").addEventListener("click", ()=>{
+      if(confirm("Clear entire watchlist?")){
+        state.watch = [];
+        LS.set("mc_watch", state.watch);
+        renderWatch();
+        pop("Watchlist cleared");
+      }
+    });
+
+    // ---------- Screener ----------
+    function buildScreener(){
+      $("#scrSector").innerHTML = SECTORS.map(s=> `<option value="${s}">${s}</option>`).join("");
+      $("#scrSector").value = "All";
+
+      function render(){
+        const sector = $("#scrSector").value;
+        const minSig = Number($("#scrSignal").value);
+        const maxVol = Number($("#scrVol").value);
+
+        const rows = [];
+        const list = UNIVERSE
+          .filter(x=> !["Rates","FX","Commod","Crypto"].includes(x.sector)) // stock-ish
+          .map(x=> {
+            const p = prices[x.sym];
+            return { ...x, price:p.last, d1:p.pct, m1:p.m1, vol:p.vol, sig:p.signal };
+          })
+          .filter(x=> sector==="All" ? true : x.sector===sector)
+          .filter(x=> x.sig >= minSig)
+          .filter(x=> x.vol <= maxVol)
+          .sort((a,b)=> b.sig - a.sig)
+          .slice(0,60);
+
+        for(const r of list){
+          const cls = r.d1>0 ? "pos" : (r.d1<0 ? "neg" : "flat");
+          rows.push(`
+            <tr>
+              <td><a href="#" data-pin="${r.sym}">${r.sym}</a></td>
+              <td>${r.sector}</td>
+              <td class="right">${fmt(r.price,2)}</td>
+              <td class="right ${cls}">${pct(r.d1,2)}</td>
+              <td class="right ${r.m1>=0?"pos":"neg"}">${pct(r.m1,1)}</td>
+              <td class="right">${fmt(r.vol,0)}</td>
+              <td class="right">${fmt(r.sig,0)}</td>
+              <td class="center"><button class="btn" data-watch="${r.sym}" style="padding:6px 10px;">watch</button></td>
+            </tr>
+          `);
+        }
+        $("#screenerTable").innerHTML = rows.join("") || `<tr><td colspan="8" class="muted">No matches. Lower filters.</td></tr>`;
+
+        $$("a[data-pin]").forEach(a=>{
+          a.addEventListener("click",(e)=>{ e.preventDefault(); pin(a.dataset.pin); showPage("markets"); });
+        });
+        $$("button[data-watch]").forEach(b=>{
+          b.addEventListener("click", ()=> addWatch(b.dataset.watch));
+        });
+      }
+
+      ["scrSector","scrSignal","scrVol"].forEach(id=> $("#"+id).addEventListener("input", render));
+      $("#btnScreenerReset").addEventListener("click", ()=>{
+        $("#scrSector").value="All"; $("#scrSignal").value=60; $("#scrVol").value=55;
+        render();
+      });
+      $("#btnScreenerRand").addEventListener("click", ()=>{
+        // boost randomness
+        for(const a of UNIVERSE){
+          const p = prices[a.sym];
+          p.mom = clamp(-10+Math.random()*20, -25, 25);
+          p.m1 = clamp(-16+Math.random()*32, -40, 40);
+          p.vol = clamp(12+Math.random()*70, 6, 140);
+          p.signal = clamp(45+Math.random()*55, 0, 100);
+        }
+        render();
+        pop("Resimulated screener stats");
+      });
+
+      render();
+    }
+
+    // ---------- Portfolio ----------
+    function renderPositions(){
+      const tb = $("#posTable");
+      const rows = [];
+      let mv=0, pnl=0;
+      for(const pos of state.positions){
+        const p = prices[pos.sym] || {last:pos.entry};
+        const value = p.last * pos.qty;
+        const pPnl = (p.last - pos.entry) * pos.qty;
+        mv += value;
+        pnl += pPnl;
+        const cls = pPnl>0 ? "pos" : (pPnl<0 ? "neg" : "flat");
+        rows.push(`
+          <tr>
+            <td><a href="#" data-pin="${pos.sym}">${pos.sym}</a></td>
+            <td class="right">${fmt(pos.qty,0)}</td>
+            <td class="right">${fmt(pos.entry,2)}</td>
+            <td class="right">${fmt(p.last,2)}</td>
+            <td class="right ${cls}">${(pPnl>=0?"+":"")+fmt(pPnl,2)}</td>
+            <td class="center"><button class="btn" data-posnote="${pos.sym}" style="padding:6px 10px;">edit</button></td>
+            <td class="center"><button class="btn danger" data-posdel="${pos.sym}" style="padding:6px 10px;">x</button></td>
+          </tr>
+        `);
+      }
+      tb.innerHTML = rows.join("") || `<tr><td colspan="7" class="muted">No positions yet.</td></tr>`;
+      $$("a[data-pin]").forEach(a=>{
+        a.addEventListener("click",(e)=>{ e.preventDefault(); pin(a.dataset.pin); showPage("markets"); });
+      });
+      $$("button[data-posdel]").forEach(b=>{
+        b.addEventListener("click", ()=>{
+          const sym = b.dataset.posdel;
+          state.positions = state.positions.filter(x=>x.sym!==sym);
+          LS.set("mc_positions", state.positions);
+          renderPositions();
+          pop("Removed "+sym);
+        });
+      });
+      $$("button[data-posnote]").forEach(b=>{
+        b.addEventListener("click", ()=>{
+          const sym = b.dataset.posnote;
+          const pos = state.positions.find(x=>x.sym===sym);
+          const n = prompt("Position notes:", pos.notes||"") ?? pos.notes;
+          pos.notes = n;
+          LS.set("mc_positions", state.positions);
+          pop("Saved notes");
+        });
+      });
+
+      $("#posMetrics").innerHTML = `
+        <div class="metric">
+          <div class="k"><span>Market value</span><span class="chg flat">USD</span></div>
+          <div class="v">${fmt(mv,0)}</div>
+          <div class="s">paper portfolio</div>
+        </div>
+        <div class="metric">
+          <div class="k"><span>Total P&L</span><span class="chg ${pnl>=0?"pos":"neg"}">${pnl>=0?"+":""}${fmt((pnl/(mv||1))*100,2)}%</span></div>
+          <div class="v">${(pnl>=0?"+":"")+fmt(pnl,2)}</div>
+          <div class="s">since entry</div>
+        </div>
+        <div class="metric">
+          <div class="k"><span>Positions</span><span class="chg flat">count</span></div>
+          <div class="v">${state.positions.length}</div>
+          <div class="s">holdings</div>
+        </div>
+        <div class="metric">
+          <div class="k"><span>Top risk</span><span class="chg flat">heuristic</span></div>
+          <div class="v">${topRisk()}</div>
+          <div class="s">largest $ exposure</div>
+        </div>
+      `;
+    }
+
+    function topRisk(){
+      if(state.positions.length===0) return "—";
+      let best=null, bestVal=-1;
+      for(const pos of state.positions){
+        const p = prices[pos.sym] || {last:pos.entry};
+        const v = p.last*pos.qty;
+        if(v>bestVal){ bestVal=v; best=pos.sym; }
+      }
+      return best || "—";
+    }
+
+    $("#btnAddPos").addEventListener("click", ()=>{
+      const sym = (prompt("Symbol:", state.pinned)||"").trim().toUpperCase();
+      if(!sym) return;
+      if(!prices[sym]) return pop("Unknown symbol in this prototype.");
+      const qty = Number(prompt("Qty:", "10"));
+      const entry = Number(prompt("Entry price:", String(prices[sym].last.toFixed(2))));
+      if(!Number.isFinite(qty) || !Number.isFinite(entry)) return pop("Invalid inputs");
+      const notes = prompt("Notes:", "") || "";
+      state.positions.push({sym, qty, entry, notes});
+      LS.set("mc_positions", state.positions);
+      renderPositions();
+      pop("Position added");
+    });
+
+    $("#btnPosReset").addEventListener("click", ()=>{
+      if(confirm("Reset portfolio positions?")){
+        state.positions = [];
+        LS.set("mc_positions", state.positions);
+        renderPositions();
+        pop("Portfolio reset");
+      }
+    });
+
+    $("#btnStress").addEventListener("click", ()=>{
+      const eq = Number($("#shockEq").value);
+      const bp = Number($("#shockRates").value);
+      const usd = Number($("#shockUsd").value);
+
+      // Heuristic exposures by sector
+      let impact = 0;
+      for(const pos of state.positions){
+        const meta = UNIVERSE.find(x=>x.sym===pos.sym) || {sector:"Tech"};
+        const p = prices[pos.sym] || {last:pos.entry};
+        const value = p.last*pos.qty;
+
+        let betaEq = 1.0;
+        let dur = 0.0; // not actual duration; just “rates sensitivity”
+        let fx = 0.0;
+
+        if(meta.sector==="Tech") betaEq=1.2;
+        if(meta.sector==="Financials") betaEq=1.1;
+        if(meta.sector==="Staples") betaEq=0.6;
+        if(meta.sector==="Utilities") betaEq=0.7, dur=0.6;
+        if(meta.sector==="Energy") betaEq=1.0;
+        if(meta.sector==="Materials") betaEq=1.1;
+        if(meta.sector==="Health") betaEq=0.8;
+
+        // assume large caps have some USD translation (toy)
+        fx = 0.15;
+
+        const dEq = betaEq*(eq/100);
+        const dRates = -dur*(bp/10000); // bp -> decimal yield change
+        const dUsd = -fx*(usd/100);
+
+        impact += value*(dEq + dRates + dUsd);
+      }
+      const out = `Estimated portfolio impact: ${(impact>=0?"+":"")}${fmt(impact,2)} (toy model).`;
+      $("#stressOut").textContent = out;
+      pop("Stress complete");
+    });
+
+    // ---------- What-if ----------
+    $("#btnDurCalc").addEventListener("click", ()=>{
+      const dur = Number($("#dur").value);
+      const bp = Number($("#yMove").value);
+      if(!Number.isFinite(dur) || !Number.isFinite(bp)) return;
+      const dy = bp/10000;
+      const dP = -dur*dy*100;
+      $("#durOut").textContent = `Approx price change: ${dP>=0?"+":""}${dP.toFixed(2)}% for ${bp}bp move with duration ${dur}.`;
+    });
+
+    $("#btnFxCalc").addEventListener("click", ()=>{
+      const base = Number($("#fxBase").value);
+      const move = Number($("#fxMove").value)/100;
+      if(!Number.isFinite(base) || !Number.isFinite(move)) return;
+      const out = base*(1+move);
+      $("#fxOut").textContent = `Translated amount: ${fmt(out,0)} (from ${fmt(base,0)} with ${pct(move*100,2)} move).`;
+    });
+
+    const SCENARIOS = [
+      {t:"Rates rip higher", p:"Core inflation re-accelerates; 2Y +35bp, 10Y +20bp. What breaks first? What’s the hedge?"},
+      {t:"Risk-off shock", p:"Geopolitical headline hits; equities -2%, VIX +6. Where do you hide and what do you fade?"},
+      {t:"USD squeeze", p:"Dollar spikes +1.5% on growth divergence. Who wins/loses (commodities, EM, multinationals)?"},
+      {t:"Soft landing print", p:"Jobs cool but stay positive; rates drift lower; equities grind higher. What’s the trade expression?"},
+      {t:"Oil supply surprise", p:"OPEC+ cuts deeper; WTI +8%. Which sectors benefit and which get squeezed?"},
+      {t:"AI capex boom", p:"Mega-cap guides capex up +25%. Who is the picks-and-shovels winner beyond NVDA?"},
+      {t:"Credit cracks", p:"High yield spreads widen +75bp; banks underperform. What indicators confirm the regime change?"}
+    ];
+    function newScenario(){
+      const s = SCENARIOS[Math.floor(Math.random()*SCENARIOS.length)];
+      $("#scenarioCard").innerHTML = `<b style="color:var(--accent)">${s.t}</b><br>${s.p}`;
+      pop("Scenario generated");
+    }
+    $("#btnNewScenario").addEventListener("click", newScenario);
+    $("#btnExplainScenario").addEventListener("click", ()=>{
+      pop("Write: what moves → why → how to trade → risks");
+      $("#whatifNotes").focus();
+    });
+    $("#btnSaveScenario").addEventListener("click", ()=>{
+      const card = $("#scenarioCard").textContent.trim();
+      if(!card) return;
+      const cur = $("#briefNotes").value || state.briefNotes || "";
+      $("#briefNotes").value = cur + (cur? "\n\n":"") + "Scenario:\n" + card + "\nMy take:\n" + ($("#whatifNotes").value||"");
+      state.briefNotes = $("#briefNotes").value;
+      LS.set("mc_briefNotes", state.briefNotes);
+      pop("Saved to briefing");
+      showPage("news");
+    });
+
+    $("#whatifNotes").addEventListener("input", ()=>{
+      state.whatifNotes = $("#whatifNotes").value;
+      LS.set("mc_whatifNotes", state.whatifNotes);
+    });
+
+    // ---------- Learn ----------
+    const LESSONS = [
+      {t:"Yield curve in 5 minutes", p:"Watch 2Y vs 10Y. 2Y ≈ policy expectations; 10Y ≈ growth+inflation+term premium. Steeper curve often = easing / reflation expectations; inversion can flag tighter policy / slowdown. Action: track 10y–2y daily and write 1 sentence explaining the move."},
+      {t:"Why USD matters", p:"A stronger USD can tighten global financial conditions: it pressures commodities and EM funding, and can reduce translated earnings for multinationals. Action: If DXY spikes, ask: is this growth divergence, risk-off, or rates?"},
+      {t:"Vol is a product", p:"VIX is a 30-day implied vol index. A vol spike can cause systematic de-risking (risk parity/vol control). Action: when VIX jumps, check breadth and credit spreads."},
+      {t:"Inflation tape", p:"CPI surprises matter through the policy reaction function. But markets also trade the composition (services vs goods) and second-round effects. Action: write which component drove the surprise and how that hits 2Y vs 10Y."},
+      {t:"Credit spreads", p:"Spreads are the price of default risk + liquidity. Widening spreads can lead equities (risk-off regime). Action: keep a ‘credit check’ line in your morning tape."}
+    ];
+    let lessonIdx = LS.get("mc_lessonIdx", 0);
+    function renderLesson(){
+      const L = LESSONS[lessonIdx % LESSONS.length];
+      $("#lessonBox").innerHTML = `<b style="color:var(--accent)">${L.t}</b><br>${L.p}`;
+    }
+    $("#btnLearnNext").addEventListener("click", ()=>{
+      lessonIdx++;
+      LS.set("mc_lessonIdx", lessonIdx);
+      renderLesson();
+      pop("Next lesson");
+    });
+
+    $("#learnNotes").addEventListener("input", ()=>{
+      state.learnNotes = $("#learnNotes").value;
+      LS.set("mc_learnNotes", state.learnNotes);
+    });
+
+    // ---------- Playbook ----------
+    $("#btnPlaybookTemplate").addEventListener("click", ()=>{
+      const t =
+`My market process:
+1) Regime: risk-on/off, inflation up/down, growth up/down
+2) Primary driver: rates / USD / earnings / policy / geopolitics
+3) Signals I track daily:
+- Curve (10y–2y, 10y–3m)
+- Vol (VIX), credit (spreads proxy)
+- Dollar (DXY), oil (WTI), gold (XAU)
+4) Best setups (repeatable):
+- ...
+5) Risk rules:
+- ...
+`;
+      $("#playbookNotes").value = t;
+      state.playbookNotes = t;
+      LS.set("mc_playbookNotes", state.playbookNotes);
+      pop("Template inserted");
+    });
+    $("#btnPlaybookClear").addEventListener("click", ()=>{
+      if(confirm("Clear playbook notes?")){
+        $("#playbookNotes").value = "";
+        state.playbookNotes = "";
+        LS.set("mc_playbookNotes", state.playbookNotes);
+        pop("Cleared");
+      }
+    });
+    $("#playbookNotes").addEventListener("input", ()=>{
+      state.playbookNotes = $("#playbookNotes").value;
+      LS.set("mc_playbookNotes", state.playbookNotes);
+    });
+
+    // ---------- Macro data (FRED) ----------
+    const MACRO_SETS = {
+      rates: [
+        {id:"DGS2", label:"2Y", desc:"2-Year Treasury constant maturity (%)"},
+        {id:"DGS10", label:"10Y", desc:"10-Year Treasury constant maturity (%)"},
+        {id:"DGS30", label:"30Y", desc:"30-Year Treasury constant maturity (%)"},
+        {id:"TB3MS", label:"3M", desc:"3-Month Treasury bill (monthly, %)"},
+        {id:"FEDFUNDS", label:"FF", desc:"Fed funds effective rate (%)"},
+        {id:"SOFR", label:"SOFR", desc:"Secured Overnight Financing Rate (%)"}
+      ],
+      inflation: [
+        {id:"CPIAUCSL", label:"CPI", desc:"CPI All Items (index)"},
+        {id:"CPILFESL", label:"Core CPI", desc:"CPI less food & energy (index)"},
+        {id:"PCEPI", label:"PCE", desc:"PCE price index (index)"},
+        {id:"PCEPILFE", label:"Core PCE", desc:"PCE less food & energy (index)"},
+        {id:"T10YIE", label:"10y BEI", desc:"10-Year breakeven inflation (%)"}
+      ],
+      labor: [
+        {id:"UNRATE", label:"U-3", desc:"Unemployment rate (%)"},
+        {id:"PAYEMS", label:"NFP", desc:"Nonfarm payrolls (thousands)"},
+        {id:"ICSA", label:"Claims", desc:"Initial claims (weekly)"},
+        {id:"JTSJOL", label:"JOLTS", desc:"Job openings (thousands)"}
+      ],
+      growth: [
+        {id:"GDPC1", label:"Real GDP", desc:"Real GDP (billions chained 2017 $)"},
+        {id:"INDPRO", label:"IndProd", desc:"Industrial production (index)"},
+        {id:"RRSFS", label:"Retail", desc:"Retail sales (millions $)"},
+        {id:"HOUST", label:"Housing", desc:"Housing starts (thousands)"}
+      ],
+      stress: [
+        {id:"BAMLH0A0HYM2", label:"HY OAS", desc:"High yield option-adjusted spread"},
+        {id:"TEDRATE", label:"TED", desc:"TED spread"},
+        {id:"STLFSI4", label:"FSI", desc:"St. Louis Fed Financial Stress Index"},
+        {id:"VIXCLS", label:"VIX", desc:"CBOE Volatility Index"}
+      ]
+    };
+
+    function macroChecklistText(){
+      return `
+        <div>1) What moved most: <span class="kbd">2Y</span> / <span class="kbd">10Y</span> / <span class="kbd">DXY</span> / <span class="kbd">Oil</span> / <span class="kbd">Vol</span>?</div>
+        <div style="margin-top:8px">2) Is the move “growth”, “inflation”, or “policy”?</div>
+        <div style="margin-top:8px">3) What’s the second-order impact (credit, FX, sectors)?</div>
+        <div style="margin-top:8px">4) 1 trade idea with a defined risk level.</div>
+      `;
+    }
+    $("#macroChecklist").innerHTML = macroChecklistText();
+
+    async function renderMacro(){
+      const setName = $("#macroSet").value;
+      const list = MACRO_SETS[setName] || MACRO_SETS.rates;
+
+      $("#macroTiles").innerHTML = `<div class="muted">Loading macro…</div>`;
+      $("#macroTable").innerHTML = "";
+
+      const results = [];
+      for(const s of list){
+        try{
+          const r = await fetchFredLatest(s.id);
+          results.push({ ...s, ...r });
+        }catch(err){
+          results.push({ ...s, error: true });
+        }
+      }
+
+      // Compute curves if available
+      const map = Object.fromEntries(results.filter(r=>r.latest).map(r=>[r.id, r.latest.value]));
+      const mapPrev = Object.fromEntries(results.filter(r=>r.prev).map(r=>[r.id, r.prev.value]));
+      function setCurve(){
+        const d10 = map["DGS10"], d2 = map["DGS2"];
+        const d3m = map["TB3MS"];
+        $("#curve102").textContent = (Number.isFinite(d10) && Number.isFinite(d2)) ? ( (d10-d2).toFixed(2) + "%" ) : "—";
+        $("#curve103m").textContent = (Number.isFinite(d10) && Number.isFinite(d3m)) ? ( (d10-d3m).toFixed(2) + "%" ) : "—";
+      }
+      setCurve();
+
+      // tiles
+      const tiles = results.slice(0,8).map(r=>{
+        const latest = r.latest?.value;
+        const prev = r.prev?.value;
+        const delta = (Number.isFinite(latest) && Number.isFinite(prev)) ? (latest-prev) : NaN;
+        const cls = delta>0 ? "pos" : (delta<0 ? "neg" : "flat");
+
+        return `
+          <div class="metric">
+            <div class="k"><span>${r.label}</span><span class="chg ${cls}">${Number.isFinite(delta) ? (delta>=0?"+":"")+fmt(delta,2) : "—"}</span></div>
+            <div class="v">${Number.isFinite(latest) ? fmt(latest,2) : "—"}</div>
+            <div class="s">${r.id} • ${r.desc}</div>
+          </div>
+        `;
+      }).join("");
+      $("#macroTiles").innerHTML = tiles;
+
+      // table
+      const rows = results.map(r=>{
+        const latest = r.latest?.value;
+        const prev = r.prev?.value;
+        const delta = (Number.isFinite(latest) && Number.isFinite(prev)) ? (latest-prev) : NaN;
+        const cls = delta>0 ? "pos" : (delta<0 ? "neg" : "flat");
+        const updated = r.latest?.date || "—";
+        return `
+          <tr>
+            <td>${r.id}</td>
+            <td>${r.desc}</td>
+            <td class="right">${Number.isFinite(latest) ? fmt(latest,2) : "—"}</td>
+            <td class="right">${Number.isFinite(prev) ? fmt(prev,2) : "—"}</td>
+            <td class="right ${cls}">${Number.isFinite(delta) ? (delta>=0?"+":"")+fmt(delta,2) : "—"}</td>
+            <td class="center">${updated}</td>
+          </tr>
+        `;
+      }).join("");
+      $("#macroTable").innerHTML = rows;
+
+      pop("Macro updated");
+    }
+
+    $("#btnMacroRefresh").addEventListener("click", renderMacro);
+    $("#macroSet").addEventListener("change", renderMacro);
+
+    $("#macroNotes").value = state.macroNotes;
+    $("#macroNotes").addEventListener("input", ()=>{
+      state.macroNotes = $("#macroNotes").value;
+      LS.set("mc_macroNotes", state.macroNotes);
+    });
+
+    $("#btnMacroTemplate").addEventListener("click", ()=>{
+      const t =
+`Morning tape:
+Rates:
+FX:
+Equities:
+Credit:
+Commodities:
+What matters today:
+Top risks:
+1 trade idea (entry / stop / target):
+`;
+      $("#macroNotes").value = t;
+      state.macroNotes = t;
+      LS.set("mc_macroNotes", state.macroNotes);
+      pop("Template inserted");
+    });
+
+    $("#btnMacroClear").addEventListener("click", ()=>{
+      if(confirm("Clear macro notebook?")){
+        $("#macroNotes").value="";
+        state.macroNotes="";
+        LS.set("mc_macroNotes", state.macroNotes);
+        pop("Cleared");
+      }
+    });
+
+    // ---------- News (RSS) ----------
+    // Official RSS sources based on public pages:
+    // Fed: https://www.federalreserve.gov/feeds/feeds.htm
+    // BLS: https://www.bls.gov/feed/
+    // SEC RSS info: https://www.sec.gov/about/rss-feeds
+    const FEED_PACKS = {
+      official: [
+        {name:"Federal Reserve — Press Releases", url:"https://www.federalreserve.gov/feeds/press_all.xml", type:"Fed"},
+        {name:"Federal Reserve — Speeches", url:"https://www.federalreserve.gov/feeds/speeches.xml", type:"Fed"},
+        {name:"BLS — CPI", url:"https://www.bls.gov/feed/cpi.rss", type:"BLS"},
+        {name:"BLS — Employment Situation", url:"https://www.bls.gov/feed/empsit.rss", type:"BLS"},
+        {name:"SEC — Press Releases", url:"https://www.sec.gov/rss/press-release.rss", type:"SEC"}
+      ],
+      macro: [
+        {name:"Federal Reserve — Press Releases", url:"https://www.federalreserve.gov/feeds/press_all.xml", type:"Fed"},
+        {name:"Federal Reserve — FOMC", url:"https://www.federalreserve.gov/feeds/fomcpress.xml", type:"Fed"},
+        {name:"BLS — CPI", url:"https://www.bls.gov/feed/cpi.rss", type:"BLS"},
+        {name:"BLS — Employment Situation", url:"https://www.bls.gov/feed/empsit.rss", type:"BLS"},
+        {name:"BEA — News Releases", url:"https://www.bea.gov/rss", type:"BEA"}
+      ],
+      filings: [
+        {name:"SEC — Press Releases", url:"https://www.sec.gov/rss/press-release.rss", type:"SEC"},
+        {name:"SEC — EDGAR Filings (all)", url:"https://www.sec.gov/cgi-bin/browse-edgar?action=getcurrent&CIK=&type=&company=&dateb=&owner=include&start=0&count=40&output=atom", type:"SEC"},
+        {name:"Federal Reserve — Press Releases", url:"https://www.federalreserve.gov/feeds/press_all.xml", type:"Fed"},
+        {name:"BLS — News Releases", url:"https://www.bls.gov/feed/", type:"BLS"}
+      ]
+    };
+
+    function ensureFeeds(){
+      // seed official pack if empty
+      if(!state.feeds || state.feeds.length===0){
+        state.feeds = FEED_PACKS.official.map(x=>x.url);
+        LS.set("mc_feeds", state.feeds);
+      }
+      renderFeedsList();
+    }
+
+    function renderFeedsList(){
+      const list = state.feeds || [];
+      if(list.length===0){
+        $("#feedsList").textContent = "No saved feeds.";
+        return;
+      }
+      $("#feedsList").innerHTML = list.map((u,i)=> `
+        <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;margin:6px 0;">
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:520px">${u}</span>
+          <button class="btn danger" data-delfeed="${i}" style="padding:6px 10px;">del</button>
+        </div>
+      `).join("");
+      $$("button[data-delfeed]").forEach(b=>{
+        b.addEventListener("click", ()=>{
+          const i = Number(b.dataset.delfeed);
+          state.feeds.splice(i,1);
+          LS.set("mc_feeds", state.feeds);
+          renderFeedsList();
+          pop("Feed removed");
+        });
+      });
+    }
+
+    function setFeedPack(){
+      const pack = $("#feedPack").value;
+      const list = (FEED_PACKS[pack]||FEED_PACKS.official).map(x=>x.url);
+      // Merge into saved list (unique)
+      const s = new Set([...(state.feeds||[]), ...list]);
+      state.feeds = Array.from(s).slice(0,25);
+      LS.set("mc_feeds", state.feeds);
+      renderFeedsList();
+      pop("Feed pack added");
+    }
+
+    $("#feedPack").addEventListener("change", setFeedPack);
+
+    $("#btnAddFeed").addEventListener("click", ()=>{
+      const url = ($("#customFeedUrl").value||"").trim();
+      if(!url) return;
+      state.feeds = state.feeds || [];
+      if(!state.feeds.includes(url)){
+        state.feeds.unshift(url);
+        state.feeds = state.feeds.slice(0,25);
+        LS.set("mc_feeds", state.feeds);
+        $("#customFeedUrl").value="";
+        renderFeedsList();
+        pop("Feed added");
+      }else{
+        pop("Already saved");
+      }
+    });
+
+    $("#newsFilter").addEventListener("input", ()=>{
+      state.newsFilter = $("#newsFilter").value;
+      LS.set("mc_newsFilter", state.newsFilter);
+    });
+    $("#btnClearFilter").addEventListener("click", ()=>{
+      $("#newsFilter").value="";
+      state.newsFilter="";
+      LS.set("mc_newsFilter", state.newsFilter);
+      pop("Filter cleared");
+    });
+
+    function parseRSS(xmlText){
+      // Parse RSS/Atom; return items with title, link, pubDate
+      const parser = new DOMParser();
+      const xml = parser.parseFromString(xmlText, "text/xml");
+      const isAtom = xml.querySelector("feed");
+      const items = [];
+      if(isAtom){
+        xml.querySelectorAll("entry").forEach(entry=>{
+          const title = entry.querySelector("title")?.textContent?.trim() || "Untitled";
+          const link = entry.querySelector("link")?.getAttribute("href") || entry.querySelector("link")?.textContent || "";
+          const updated = entry.querySelector("updated")?.textContent || entry.querySelector("published")?.textContent || "";
+          items.push({title, link, date: updated});
+        });
+      }else{
+        xml.querySelectorAll("item").forEach(item=>{
+          const title = item.querySelector("title")?.textContent?.trim() || "Untitled";
+          const link = item.querySelector("link")?.textContent?.trim() || "";
+          const pub = item.querySelector("pubDate")?.textContent || item.querySelector("dc\\:date")?.textContent || "";
+          items.push({title, link, date: pub});
+        });
+      }
+      return items;
+    }
+
+    function sourceNameFromUrl(url){
+      try{
+        const u = new URL(url);
+        if(u.host.includes("federalreserve.gov")) return "Fed";
+        if(u.host.includes("bls.gov")) return "BLS";
+        if(u.host.includes("sec.gov")) return "SEC";
+        if(u.host.includes("bea.gov")) return "BEA";
+        return u.host.replace("www.","");
+      }catch{
+        return "RSS";
+      }
+    }
+
+    async function refreshNews(){
+      const feeds = state.feeds || [];
+      $("#newsStatus").textContent = "Fetching feeds…";
+      $("#newsTable").innerHTML = `<tr><td colspan="4" class="muted">Loading…</td></tr>`;
+
+      const all = [];
+      let okCount=0, failCount=0;
+
+      for(const f of feeds){
+        try{
+          const txt = await fetchTextWithFallback(f);
+          const items = parseRSS(txt).slice(0,12).map(it=>({
+            ...it,
+            source: sourceNameFromUrl(f),
+            type: (sourceNameFromUrl(f)==="SEC" ? "filing/news" : "release/speech")
+          }));
+          all.push(...items);
+          okCount++;
+        }catch(err){
+          failCount++;
+        }
+      }
+
+      // Sort by date (best effort)
+      all.sort((a,b)=> new Date(b.date||0) - new Date(a.date||0));
+
+      const filter = (state.newsFilter||"").trim().toLowerCase();
+      const shown = filter ? all.filter(x=> (x.title||"").toLowerCase().includes(filter)) : all;
+
+      const rows = shown.slice(0,80).map(x=> `
+        <tr>
+          <td>${tsShort(x.date)}</td>
+          <td>${x.source}</td>
+          <td>${x.link ? `<a href="${x.link}" target="_blank" rel="noopener">${x.title}</a>` : x.title}</td>
+          <td class="center">${x.type}</td>
+        </tr>
+      `).join("");
+
+      $("#newsTable").innerHTML = rows || `<tr><td colspan="4" class="muted">No items (or feeds blocked). Try another pack or add a feed.</td></tr>`;
+      $("#newsStatus").textContent = `Done. Feeds OK: ${okCount}. Failed: ${failCount}. Showing ${Math.min(80, shown.length)} items.`;
+      pop("News refreshed");
+    }
+
+    $("#btnNewsRefresh").addEventListener("click", refreshNews);
+
+    $("#briefNotes").value = state.briefNotes;
+    $("#briefNotes").addEventListener("input", ()=>{
+      state.briefNotes = $("#briefNotes").value;
+      LS.set("mc_briefNotes", state.briefNotes);
+    });
+
+    $("#btnBriefTemplate").addEventListener("click", ()=>{
+      const t =
+`Top themes (3):
+1)
+2)
+3)
+
+Catalysts today:
+- 
+
+Levels:
+- SPX:
+- 10Y:
+- DXY:
+- Oil:
+- Gold:
+
+Trade ideas:
+1) 
+2)
+
+Risks / what would change my mind:
+- 
+`;
+      $("#briefNotes").value = t;
+      state.briefNotes = t;
+      LS.set("mc_briefNotes", state.briefNotes);
+      pop("Template inserted");
+    });
+    $("#btnBriefClear").addEventListener("click", ()=>{
+      if(confirm("Clear briefing notes?")){
+        $("#briefNotes").value="";
+        state.briefNotes="";
+        LS.set("mc_briefNotes", state.briefNotes);
+        pop("Cleared");
+      }
+    });
+
+    // ---------- Settings ----------
+    $("#autoRefresh").value = state.autoRefresh;
+    $("#macroRefreshMode").value = state.macroRefreshMode;
+
+    $("#autoRefresh").addEventListener("change", ()=>{
+      state.autoRefresh = $("#autoRefresh").value;
+      LS.set("mc_autoRefresh", state.autoRefresh);
+      pop("Saved");
+    });
+    $("#macroRefreshMode").addEventListener("change", ()=>{
+      state.macroRefreshMode = $("#macroRefreshMode").value;
+      LS.set("mc_macroRefreshMode", state.macroRefreshMode);
+      pop("Saved");
+    });
+
+    $("#btnResetAll").addEventListener("click", ()=>{
+      if(confirm("Factory reset all local data?")){
+        Object.keys(localStorage).filter(k=>k.startsWith("mc_")).forEach(k=> localStorage.removeItem(k));
+        location.reload();
+      }
+    });
+
+    // ---------- Theme / Glow toggle ----------
+    function applyGlow(){
+      const on = state.modeGlow==="on";
+      document.documentElement.style.setProperty("--shadow", on ? "0 18px 60px rgba(0,0,0,.55)" : "0 10px 30px rgba(0,0,0,.38)");
+      $("#btnTheme").textContent = on ? "Glow" : "Flat";
+      // subtle background tweaks
+      document.body.style.filter = on ? "saturate(1.02)" : "saturate(.96)";
+    }
+    $("#btnTheme").addEventListener("click", ()=>{
+      state.modeGlow = (state.modeGlow==="on" ? "off" : "on");
+      LS.set("mc_glow", state.modeGlow);
+      applyGlow();
+      pop("Theme toggled");
+    });
+
+    // ---------- Global search (⌘K) ----------
+    function searchIndex(){
+      const idx = [];
+      for(const a of UNIVERSE){
+        idx.push({type:"symbol", key:a.sym, text:`${a.sym} ${a.name} ${a.sector}`});
+      }
+      // macro series ids
+      for(const set of Object.values(MACRO_SETS)){
+        for(const s of set){
+          idx.push({type:"macro", key:s.id, text:`${s.id} ${s.label} ${s.desc}`});
+        }
+      }
+      // watch
+      for(const sym of state.watch){
+        idx.push({type:"watch", key:sym, text:`WATCH ${sym}`});
+      }
+      return idx;
+    }
+    let IDX = [];
+
+    function handleGlobalSearch(q){
+      q = (q||"").trim().toLowerCase();
+      if(!q) return;
+
+      // If user typed an exact symbol, pin it
+      const exact = UNIVERSE.find(x=>x.sym.toLowerCase()===q);
+      if(exact){
+        pin(exact.sym);
+        showPage("markets");
+        return;
+      }
+
+      const hits = IDX.filter(x=> x.text.toLowerCase().includes(q)).slice(0,8);
+      if(hits.length===0){
+        pop("No match");
+        return;
+      }
+      const top = hits[0];
+      if(top.type==="symbol"){
+        pin(top.key);
+        showPage("markets");
+        return;
+      }
+      if(top.type==="macro"){
+        showPage("macro");
+        // switch macro set to one that contains it
+        for(const [k,set] of Object.entries(MACRO_SETS)){
+          if(set.some(s=>s.id===top.key)){
+            $("#macroSet").value = k;
+            break;
+          }
+        }
+        renderMacro();
+        pop("Macro: "+top.key);
+        return;
+      }
+      if(top.type==="watch"){
+        pin(top.key);
+        showPage("markets");
+        return;
+      }
+    }
+
+    $("#globalSearch").addEventListener("keydown",(e)=>{
+      if(e.key==="Enter"){
+        handleGlobalSearch($("#globalSearch").value);
+      }
+    });
+
+    // ---------- Export ----------
+    $("#btnExport").addEventListener("click", ()=>{
+      const payload = {
+        exportedAt: nowISO(),
+        pinned: state.pinned,
+        watch: state.watch,
+        positions: state.positions,
+        notes: state.notes,
+        alerts: state.alerts,
+        macroNotes: state.macroNotes,
+        briefNotes: state.briefNotes,
+        playbookNotes: state.playbookNotes
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], {type:"application/json"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "marketcat-export.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      pop("Exported JSON");
+    });
+
+    // ---------- Events / wiring ----------
+    $("#btnRefreshSim").addEventListener("click", ()=>{
+      stepSim();
+      renderAll();
+      checkAlerts();
+      pop("Refreshed");
+    });
+
+    $("#heatSet").addEventListener("change", renderHeat);
+
+    // ---------- Drills & glossary ----------
+    const DRILLS = [
+      "Write 1 sentence: why did 2Y move today?",
+      "Pick a sector: bull case vs bear case in 3 bullets.",
+      "Find a level: support / resistance for your pinned symbol.",
+      "One macro indicator: what’s the trade if it surprises?",
+      "Risk check: what would make you stop out?"
+    ];
+    $("#drills").innerHTML = DRILLS.map((d,i)=> `<div>${i+1}) ${d}</div>`).join("");
+
+    const GLOSSARY = [
+      ["Duration","Rate sensitivity of a bond; higher duration = bigger price move for same yield move."],
+      ["OAS","Option-adjusted spread; credit spread adjusted for embedded options."],
+      ["Breakeven inflation","Market-implied inflation from nominal vs TIPS yields."],
+      ["Term premium","Extra compensation for holding long maturities."],
+      ["Risk-on/off","Market regime where investors seek/avoid risk assets."]
+    ];
+    $("#glossary").innerHTML = GLOSSARY.map(([k,v])=> `<div><b style="color:var(--accent2)">${k}:</b> ${v}</div>`).join("<div style='height:8px'></div>");
+
+    // ---------- Main render ----------
+    function renderAll(){
+      renderTopMetrics();
+      renderHeat();
+      renderTopTable();
+      renderPinMetrics();
+      drawSpark(state.pinned);
+      renderAlerts();
+      renderWatch();
+      renderPositions();
+    }
+
+    // ---------- Auto refresh loops ----------
+    let simTimer = null;
+    function startSim(){
+      clearInterval(simTimer);
+      if(state.autoRefresh==="off") return;
+      simTimer = setInterval(()=>{
+        stepSim();
+        renderTopMetrics();
+        renderHeat();
+        renderTopTable();
+        renderPinMetrics();
+        drawSpark(state.pinned);
+        renderWatch();
+        renderPositions();
+        checkAlerts();
+      }, 4000);
+    }
+
+    let macroTimer = null;
+    function startMacroAuto(){
+      clearInterval(macroTimer);
+      if(state.macroRefreshMode!=="auto") return;
+      macroTimer = setInterval(()=>{
+        renderMacro();
+      }, 30*60*1000);
+    }
+
+    // ---------- Initialize ----------
+    (function boot(){
+      initSim();
+      applyGlow();
+      renderPinSelect();
+
+      // restore page
+      const lastPage = LS.get("mc_lastPage","markets");
+      showPage(pages.includes(lastPage)? lastPage : "markets");
+
+      // restore notes
+      $("#macroNotes").value = state.macroNotes;
+      $("#briefNotes").value = state.briefNotes;
+      $("#whatifNotes").value = state.whatifNotes;
+      $("#learnNotes").value = state.learnNotes;
+      $("#playbookNotes").value = state.playbookNotes;
+
+      // restore news filter
+      state.newsFilter = LS.get("mc_newsFilter","");
+      $("#newsFilter").value = state.newsFilter;
+
+      ensureFeeds();
+
+      // build screener
+      buildScreener();
+
+      // pin initial
+      pin(state.pinned);
+
+      // initial render
+      renderAll();
+
+      // initial macro fetch (lazy, only if macro page opened soon)
+      // but load once at boot for “wow”
+      renderMacro().catch(()=>{});
+      refreshNews().catch(()=>{ $("#newsStatus").textContent="Some feeds blocked. Try Refresh or add feeds."; });
+
+      // loops
+      startSim();
+      startMacroAuto();
+
+      // settings updates
+      $("#autoRefresh").addEventListener("change", startSim);
+      $("#macroRefreshMode").addEventListener("change", startMacroAuto);
+
+      pop("MarketCat ready");
+    })();
+  </script>
+</body>
+</html>
